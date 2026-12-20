@@ -1,0 +1,30 @@
+{
+  "id": "ept-monte-carlo-2027",
+  "lineage": "ept-monte-carlo@monte-carlo",
+  "name": "EPT Monte-Carlo 2027",
+  "tour": "EPT",
+  "venue": {
+    "name": "Sporting Monte-Carlo",
+    "city": "Monte-Carlo",
+    "cityJa": "モンテカルロ",
+    "country": "MC",
+    "timezone": "Europe/Monaco"
+  },
+  "region": "europe",
+  "startDate": "2027-04-21",
+  "endDate": "2027-05-01",
+  "currency": "EUR",
+  "status": "announced",
+  "officialUrl": "https://www.pokerstarslive.com/ept/montecarlo/",
+  "scheduleUrl": null,
+  "sources": [
+    "https://www.pokerstarslive.com/ept/montecarlo/",
+    "https://somuchpoker.com/news/ept-2027-schedule-dates-main-event-buy-in",
+    "https://www.pokernews.com/news/2026/11/pokerstars-reveals-2027-ept-schedule-buy-in-changes-52777.htm"
+  ],
+  "lastCheckedAt": "2026-12-20T07:30:00Z",
+  "lastChangedAt": "2026-12-20T07:30:00Z",
+  "firstSeenAt": "2026-12-20T07:30:00Z",
+  "confidence": "low",
+  "events": []
+}

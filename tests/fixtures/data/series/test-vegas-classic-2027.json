@@ -1,0 +1,67 @@
+{
+  "id": "test-vegas-classic-2027",
+  "lineage": "test-vegas-classic@las-vegas",
+  "name": "Test Vegas Classic 2027",
+  "tour": "Example Tour",
+  "venue": {
+    "name": "Example Desert Resort",
+    "city": "Las Vegas",
+    "cityJa": "ラスベガス",
+    "country": "US",
+    "timezone": "America/Los_Angeles"
+  },
+  "region": "north_america",
+  "startDate": "2027-06-01",
+  "endDate": "2027-07-15",
+  "currency": "USD",
+  "status": "announced",
+  "officialUrl": "https://www.example.com/vegas",
+  "scheduleUrl": null,
+  "sources": [
+    "https://calendar.example.net/test-vegas-classic-2027"
+  ],
+  "lastCheckedAt": "2027-03-08T00:00:00Z",
+  "lastChangedAt": "2026-12-01T00:00:00Z",
+  "firstSeenAt": "2026-12-01T00:00:00Z",
+  "confidence": "high",
+  "events": [
+    {
+      "id": "test-vegas-classic-2027--1",
+      "eventNo": "#1",
+      "name": "Vegas Kickoff",
+      "eventKey": "vegas-kickoff",
+      "kind": "side_event",
+      "game": "NLH",
+      "formats": [],
+      "startDate": "2027-06-01",
+      "startTime": "11:00",
+      "flights": [],
+      "buyIn": 400,
+      "fee": null,
+      "currency": "USD",
+      "guarantee": null,
+      "startingStack": null,
+      "levelMinutes": null,
+      "sourceUrl": "https://www.example.com/vegas"
+    },
+    {
+      "id": "test-vegas-classic-2027--50",
+      "eventNo": "#50",
+      "name": "Vegas Main Event",
+      "eventKey": "main-event",
+      "kind": "main_event",
+      "game": "NLH",
+      "formats": [],
+      "startDate": "2027-07-03",
+      "startTime": "11:00",
+      "flights": [],
+      "buyIn": 10000,
+      "fee": null,
+      "currency": "USD",
+      "guarantee": null,
+      "startingStack": null,
+      "levelMinutes": null,
+      "sourceUrl": "https://www.example.com/vegas"
+    }
+  ]
+}

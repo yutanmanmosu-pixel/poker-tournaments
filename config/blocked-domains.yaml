@@ -1,0 +1,10 @@
+# リンクも保存も禁止するドメイン（SPEC.md 8章）。運用しながら追加する
+# サブドメインも含めて拒否する。照合はホスト名の末尾をドット区切りで比べる
+# （例: www.pokerstars.com は拒否。pokerstarslive.com は別のドメインなので対象外）
+- ggpoker.com
+- natural8.com
+- pokerstars.com      # オンライン本体。ライブ情報の pokerstarslive.com は許可
+- wptglobal.com
+- 888poker.com
+- partypoker.com
+- coinpoker.com

@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+@theme {
+  /* システムフォントだけを使う（Webフォントは読み込まない） */
+  --font-sans: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP",
+    "Yu Gothic UI", Meiryo, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+}

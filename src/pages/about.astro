@@ -1,0 +1,96 @@
+---
+import Base from '../layouts/Base.astro';
+import { loadSiteConfig } from '../lib/config.ts';
+import { loadFx } from '../lib/data.ts';
+import { ESTIMATE_NOTE } from '../lib/format.ts';
+
+const site = loadSiteConfig();
+const fx = loadFx();
+const H2 = 'mt-8 text-lg font-bold';
+const P = 'mt-2 text-sm leading-relaxed';
+---
+
+<Base title="このサイトについて" description="免責、データの作り方、推定の方法、プライバシーポリシー、法令に関する注意など。">
+  <h1 class="text-xl font-bold md:text-2xl">このサイトについて</h1>
+  <p class={P}>
+    {site.name}は、日本のプレイヤーが海外のライブ（対面）ポーカー大会を、時期・地域・予算で探せるようにした日本語のサイトです。日本国内で開催される大会と、オンラインの大会は載せていません。
+  </p>
+
+  <h2 class={H2} id="disclaimer">免責</h2>
+  <p class={P}>
+    本サイトの大会情報は、AIが公開情報をもとに自動で収集・整理したものです。日程・バイイン・賞金・ストラクチャーなどは、変更や誤りを含む可能性があります。参加や渡航の前に、必ず各大会の公式情報をご確認ください。円換算額は参考値です（為替レート: {fx.date}時点）。
+  </p>
+  <p class={P}>本サイトの情報を使ったことで生じた損害について、運営者は責任を負いません。</p>
+
+  <h2 class={H2} id="data">データの作り方</h2>
+  <ul class="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed">
+    <li>大会の中身は、主催者や会場の公式サイトから取ります。大会カレンダーやニュース記事は、新しい大会を見つけるためにだけ使い、画面にはリンクを出しません。</li>
+    <li>公式の情報に書かれていない値は推測で埋めず、「—」と表示します。</li>
+    <li>大会名・イベント名・会場名は、公式の英語表記のまま載せています。日付と時刻は開催地の現地時間です。</li>
+    <li>
+      現在は試験公開中です。載っているのは、AIが公式サイトとニュース記事を読んで手入力したサンプルの大会で、まだ人による十分な確認を済ませていません。
+    </li>
+  </ul>
+
+  <h2 class={H2} id="update">更新頻度</h2>
+  <p class={P}>
+    試験公開中のため、大会情報と為替レートは手動で更新しています。今後、公式サイトを毎日自動で巡回し、変更があった大会だけを更新する予定です。各大会のページに、最後に確認した日時（日本時間）を出しています。
+  </p>
+
+  <h2 class={H2} id="estimate">参加数・優勝賞金の目安</h2>
+  <p class={P}>{ESTIMATE_NOTE}</p>
+  <ul class="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed">
+    <li>同じシリーズ・同じ開催都市の、直近3年以内の実績だけを使います。AIに数字を予想させることはありません。</li>
+    <li>「参加数」は、リエントリー（再エントリー）を含むエントリー数です。実際の参加人数より多くなります。</li>
+    <li>バウンティ系のイベントの優勝賞金には、バウンティ分を含めません。</li>
+    <li>過去の実績データはまだ取り込んでいないため、現在はすべての大会で目安を「—」としています。</li>
+  </ul>
+
+  <h2 class={H2} id="fx">円換算</h2>
+  <p class={P}>
+    円換算には Frankfurter（欧州中央銀行などの公表レート）を使い、1万円未満は百円単位、それ以上は有効数字2桁に丸めて「約」を付けています。為替データが無い通貨（台湾ドルなど）は現地通貨だけを出し、円換算は「—」とします。バイインの円の条件で絞り込むとき、こうした大会は「判定できない」として結果から外し、件数を出します。
+  </p>
+
+  <h2 class={H2} id="privacy">プライバシーポリシー</h2>
+  <ul class="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed">
+    <li>本サイトは会員登録やログインの機能を持たず、氏名やメールアドレスなどの個人情報を集めません。</li>
+    <li>現在、Cookie とアクセス解析は使っていません。アクセス解析を始めるときは、使う事業者と送るデータをここに書き足します。</li>
+    <li>★お気に入りは、お使いの端末のブラウザ（localStorage）にだけ保存し、外部へは送りません。ブラウザのデータを消すと★も消えます。</li>
+    <li>サイトは Cloudflare のサービスで配信しています。配信のために、IPアドレスなどのアクセス情報が Cloudflare で処理されます。</li>
+    <li>公式サイトへのリンクを開くと、その先のサイトの方針が適用されます。</li>
+  </ul>
+
+  <h2 class={H2} id="law">法令に関する注意</h2>
+  <p class={P}>
+    日本国内からオンラインカジノやオンラインポーカーで賭博をすることは犯罪です。本サイトは海外で開催されるライブ（対面）大会の情報だけを扱い、オンラインギャンブルへの案内は行いません。オンラインのサテライト、入金ボーナス、紹介コード、オンライン大会の情報は載せていません。
+  </p>
+
+  <h2 class={H2} id="local-rules">年齢と現地のルール</h2>
+  <p class={P}>入場や参加の年齢制限、必要な身分証などは国・会場ごとに異なります。現地の法令と会場のルールに従ってください。</p>
+
+  <h2 class={H2} id="support">相談窓口</h2>
+  <p class={P}>
+    ギャンブルのことで悩んでいる方は、<a
+      href="https://www.ncasa-japan.jp/you-do/treatment/treatment-map/"
+      target="_blank"
+      rel="noopener"
+      class="text-blue-700 underline underline-offset-2">依存症対策全国センターの相談窓口</a
+    >をご利用ください。
+  </p>
+
+  <h2 class={H2} id="rights">権利の表記</h2>
+  <p class={P}>大会名・ツアー名は各権利者の商標です。本サイトは各主催者と提携していません。</p>
+
+  <h2 class={H2} id="contact">問い合わせ先</h2>
+  <p class={P}>
+    {
+      site.contactUrl ? (
+        <a href={site.contactUrl} target="_blank" rel="noopener" class="text-blue-700 underline underline-offset-2">
+          お問い合わせフォーム
+        </a>
+      ) : (
+        '準備中です。'
+      )
+    }
+  </p>
+</Base>

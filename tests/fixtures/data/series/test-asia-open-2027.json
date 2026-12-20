@@ -1,0 +1,116 @@
+{
+  "id": "test-asia-open-2027",
+  "lineage": "test-asia-open@seoul",
+  "name": "Test Asia Open 2027",
+  "tour": "Example Tour",
+  "venue": {
+    "name": "Example Grand Casino",
+    "city": "Seoul",
+    "cityJa": "ソウル",
+    "country": "KR",
+    "timezone": "Asia/Seoul"
+  },
+  "region": "asia",
+  "startDate": "2027-03-20",
+  "endDate": "2027-03-28",
+  "currency": "KRW",
+  "status": "schedule_published",
+  "officialUrl": "https://www.example.com/asia-open",
+  "scheduleUrl": "https://www.example.com/asia-open/schedule.pdf",
+  "sources": [
+    "https://calendar.example.net/test-asia-open-2027"
+  ],
+  "lastCheckedAt": "2027-03-08T00:00:00Z",
+  "lastChangedAt": "2027-03-08T00:00:00Z",
+  "firstSeenAt": "2027-03-08T00:00:00Z",
+  "confidence": "low",
+  "events": [
+    {
+      "id": "test-asia-open-2027--1",
+      "eventNo": "#1",
+      "name": "Opening Event",
+      "eventKey": "opening-event",
+      "kind": "side_event",
+      "game": null,
+      "formats": [],
+      "startDate": "2027-03-20",
+      "startTime": "12:00",
+      "flights": [],
+      "buyIn": 500000,
+      "fee": null,
+      "currency": "KRW",
+      "guarantee": null,
+      "startingStack": null,
+      "levelMinutes": null,
+      "sourceUrl": "https://www.example.com/asia-open/schedule.pdf"
+    },
+    {
+      "id": "test-asia-open-2027--2",
+      "eventNo": "#2",
+      "name": "PLO Championship",
+      "eventKey": "plo-championship",
+      "kind": "side_event",
+      "game": "PLO",
+      "formats": [],
+      "startDate": "2027-03-21",
+      "startTime": "13:00",
+      "flights": [],
+      "buyIn": 1000000,
+      "fee": null,
+      "currency": "KRW",
+      "guarantee": null,
+      "startingStack": null,
+      "levelMinutes": null,
+      "sourceUrl": "https://www.example.com/asia-open/schedule.pdf"
+    },
+    {
+      "id": "test-asia-open-2027--3",
+      "eventNo": "#3",
+      "name": "Main Event",
+      "eventKey": "main-event",
+      "kind": "main_event",
+      "game": "NLH",
+      "formats": [],
+      "startDate": "2027-03-22",
+      "startTime": "12:00",
+      "flights": [
+        {
+          "label": "Day 1A",
+          "date": "2027-03-22",
+          "time": "12:00"
+        },
+        {
+          "label": "Day 1B",
+          "date": "2027-03-23",
+          "time": "12:00"
+        }
+      ],
+      "buyIn": 2000000,
+      "fee": null,
+      "currency": "KRW",
+      "guarantee": 1000000000,
+      "startingStack": null,
+      "levelMinutes": null,
+      "sourceUrl": "https://www.example.com/asia-open/schedule.pdf"
+    },
+    {
+      "id": "test-asia-open-2027--4",
+      "eventNo": "#4",
+      "name": "High Roller",
+      "eventKey": "high-roller",
+      "kind": "high_roller",
+      "game": "NLH",
+      "formats": [],
+      "startDate": "2027-03-25",
+      "startTime": "14:00",
+      "flights": [],
+      "buyIn": 10000000,
+      "fee": null,
+      "currency": "KRW",
+      "guarantee": null,
+      "startingStack": null,
+      "levelMinutes": null,
+      "sourceUrl": "https://www.example.com/asia-open/schedule.pdf"
+    }
+  ]
+}

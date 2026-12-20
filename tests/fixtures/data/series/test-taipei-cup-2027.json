@@ -1,0 +1,48 @@
+{
+  "id": "test-taipei-cup-2027",
+  "lineage": "test-taipei-cup@taipei",
+  "name": "Test Taipei Cup 2027",
+  "tour": null,
+  "venue": {
+    "name": "Example Hall",
+    "city": "Taipei",
+    "cityJa": "台北",
+    "country": "TW",
+    "timezone": "Asia/Taipei"
+  },
+  "region": "asia",
+  "startDate": "2027-05-01",
+  "endDate": "2027-05-05",
+  "currency": "TWD",
+  "status": "announced",
+  "officialUrl": "https://www.example.com/taipei",
+  "scheduleUrl": null,
+  "sources": [
+    "https://calendar.example.net/test-taipei-cup-2027"
+  ],
+  "lastCheckedAt": "2027-03-08T00:00:00Z",
+  "lastChangedAt": "2026-12-01T00:00:00Z",
+  "firstSeenAt": "2026-12-01T00:00:00Z",
+  "confidence": "low",
+  "events": [
+    {
+      "id": "test-taipei-cup-2027--1",
+      "eventNo": "#1",
+      "name": "Taipei Main Event",
+      "eventKey": "main-event",
+      "kind": "main_event",
+      "game": null,
+      "formats": [],
+      "startDate": "2027-05-02",
+      "startTime": null,
+      "flights": [],
+      "buyIn": 50000,
+      "fee": null,
+      "currency": "TWD",
+      "guarantee": null,
+      "startingStack": null,
+      "levelMinutes": null,
+      "sourceUrl": "https://www.example.com/taipei"
+    }
+  ]
+}

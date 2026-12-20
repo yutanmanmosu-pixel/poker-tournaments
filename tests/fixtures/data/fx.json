@@ -1,0 +1,10 @@
+{
+  "date": "2027-03-09",
+  "provider": "test",
+  "jpyPerUnit": {
+    "EUR": 160,
+    "KRW": 0.11,
+    "PHP": 2.6,
+    "USD": 150
+  }
+}

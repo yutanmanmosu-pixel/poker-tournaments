@@ -1,0 +1,56 @@
+{
+  "id": "apt-incheon-2027",
+  "lineage": "apt-incheon@incheon",
+  "name": "APT Incheon 2027",
+  "tour": "APT",
+  "venue": {
+    "name": "Paradise City Casino",
+    "city": "Incheon",
+    "cityJa": "仁川",
+    "country": "KR",
+    "timezone": "Asia/Seoul"
+  },
+  "region": "asia",
+  "startDate": "2027-08-11",
+  "endDate": "2027-08-22",
+  "currency": "KRW",
+  "status": "announced",
+  "officialUrl": "https://www.theasianpokertour.com/series/apt-incheon-south-korea-2027",
+  "scheduleUrl": "https://cdn2.theasianpokertour.com/APT_Incheon_South_Korea_2027_schedule_en_bdc72222c9.pdf",
+  "sources": [
+    "https://www.theasianpokertour.com/series/apt-incheon-south-korea-2027",
+    "https://cdn2.theasianpokertour.com/APT_Incheon_South_Korea_2027_schedule_en_bdc72222c9.pdf",
+    "https://www.theasianpokertour.com/news/asian-poker-tour-announces-apt-incheon-2027",
+    "https://somuchpoker.com/news/apt-incheon-2027-dates-main-event-guarantee"
+  ],
+  "lastCheckedAt": "2026-12-20T07:30:00Z",
+  "lastChangedAt": "2026-12-20T07:30:00Z",
+  "firstSeenAt": "2026-12-20T07:30:00Z",
+  "confidence": "low",
+  "events": [
+    {
+      "id": "apt-incheon-2027--1",
+      "eventNo": "#1",
+      "name": "APT Main Event",
+      "eventKey": "main-event",
+      "kind": "main_event",
+      "game": null,
+      "formats": [],
+      "startDate": "2027-08-15",
+      "startTime": "11:00",
+      "flights": [
+        { "label": "Flight A", "date": "2027-08-15", "time": "11:00" },
+        { "label": "Flight B", "date": "2027-08-16", "time": "11:00" },
+        { "label": "Flight C", "date": "2027-08-17", "time": "11:00" },
+        { "label": "Flight D", "date": "2027-08-17", "time": "18:00" }
+      ],
+      "buyIn": 2300000,
+      "fee": null,
+      "currency": "KRW",
+      "guarantee": 1500000000,
+      "startingStack": null,
+      "levelMinutes": null,
+      "sourceUrl": "https://cdn2.theasianpokertour.com/APT_Incheon_South_Korea_2027_schedule_en_bdc72222c9.pdf"
+    }
+  ]
+}

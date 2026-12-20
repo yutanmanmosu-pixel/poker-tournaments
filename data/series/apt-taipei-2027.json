@@ -1,0 +1,55 @@
+{
+  "id": "apt-taipei-2027",
+  "lineage": "apt-taipei@taipei",
+  "name": "APT Taipei 2027",
+  "tour": "APT",
+  "venue": {
+    "name": "Red Space",
+    "city": "Taipei",
+    "cityJa": "台北",
+    "country": "TW",
+    "timezone": "Asia/Taipei"
+  },
+  "region": "asia",
+  "startDate": "2027-04-21",
+  "endDate": "2027-05-03",
+  "currency": "TWD",
+  "status": "announced",
+  "officialUrl": "https://www.theasianpokertour.com/series/apt-taipei-taiwan-2027",
+  "scheduleUrl": "https://cdn2.theasianpokertour.com/APT_Taipei_Taiwan_2027_schedule_en_52b93b75bc.pdf",
+  "sources": [
+    "https://www.theasianpokertour.com/series/apt-taipei-taiwan-2027",
+    "https://cdn2.theasianpokertour.com/APT_Taipei_Taiwan_2027_schedule_en_52b93b75bc.pdf",
+    "https://somuchpoker.com/events-calendar/apt/2027/apt-taipei-2027"
+  ],
+  "lastCheckedAt": "2026-12-20T07:30:00Z",
+  "lastChangedAt": "2026-12-20T07:30:00Z",
+  "firstSeenAt": "2026-12-20T07:30:00Z",
+  "confidence": "low",
+  "events": [
+    {
+      "id": "apt-taipei-2027--1",
+      "eventNo": "#1",
+      "name": "APT Main Event",
+      "eventKey": "main-event",
+      "kind": "main_event",
+      "game": null,
+      "formats": [],
+      "startDate": "2027-04-25",
+      "startTime": "11:00",
+      "flights": [
+        { "label": "Flight A", "date": "2027-04-25", "time": "11:00" },
+        { "label": "Flight B", "date": "2027-04-26", "time": "11:00" },
+        { "label": "Flight C", "date": "2027-04-27", "time": "11:00" },
+        { "label": "Flight D", "date": "2027-04-27", "time": "18:00" }
+      ],
+      "buyIn": 55000,
+      "fee": null,
+      "currency": "TWD",
+      "guarantee": 70000000,
+      "startingStack": null,
+      "levelMinutes": null,
+      "sourceUrl": "https://cdn2.theasianpokertour.com/APT_Taipei_Taiwan_2027_schedule_en_52b93b75bc.pdf"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "triton-super-high-roller-series-montenegro-2027",
+  "lineage": "triton-super-high-roller-series-montenegro@budva",
+  "name": "Triton Super High Roller Series Montenegro 2027",
+  "tour": "Triton",
+  "venue": {
+    "name": "Maestral Resort & Casino",
+    "city": "Budva",
+    "cityJa": "ブドヴァ",
+    "country": "ME",
+    "timezone": "Europe/Podgorica"
+  },
+  "region": "europe",
+  "startDate": "2027-05-09",
+  "endDate": "2027-05-24",
+  "currency": null,
+  "status": "announced",
+  "officialUrl": "https://tritonpokerseries.com/news/headlines/two-familiar-favorites-and-a-mystery-new-location-as-triton-reveals-2027-schedule",
+  "scheduleUrl": null,
+  "sources": [
+    "https://tritonpokerseries.com/news/headlines/two-familiar-favorites-and-a-mystery-new-location-as-triton-reveals-2027-schedule",
+    "https://somuchpoker.com/events-calendar/triton/2027/triton-super-high-roller-series-montenegro-2027"
+  ],
+  "lastCheckedAt": "2026-12-20T07:30:00Z",
+  "lastChangedAt": "2026-12-20T07:30:00Z",
+  "firstSeenAt": "2026-12-20T07:30:00Z",
+  "confidence": "low",
+  "events": []
+}

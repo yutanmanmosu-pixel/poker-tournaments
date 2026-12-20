@@ -1,0 +1,12 @@
+# E2E テスト用の架空の設定（POKER_CONFIG_ROOT=tests/fixtures で使う）
+name: 海外ポーカー大会まとめ
+description: E2E テスト用のサイト
+url: https://poker.example.com
+noindex: true
+errorReportForm:
+  url: https://forms.example.net/report
+  seriesNameEntry: entry.111
+  pageUrlEntry: entry.222
+contactUrl: https://forms.example.net/contact
+extraLinkDomains:
+  - ncasa-japan.jp

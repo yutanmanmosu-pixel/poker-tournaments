@@ -1,0 +1,28 @@
+{
+  "id": "test-island-festival-2027",
+  "lineage": "test-island-festival@gold-coast",
+  "name": "Test Island Festival 2027",
+  "tour": null,
+  "venue": {
+    "name": "Example Island Casino",
+    "city": "Gold Coast",
+    "cityJa": "ゴールドコースト",
+    "country": "AU",
+    "timezone": "Australia/Brisbane"
+  },
+  "region": "oceania",
+  "startDate": "2027-08-01",
+  "endDate": "2027-08-10",
+  "currency": null,
+  "status": "announced",
+  "officialUrl": "https://www.example.com/island",
+  "scheduleUrl": null,
+  "sources": [
+    "https://calendar.example.net/test-island-festival-2027"
+  ],
+  "lastCheckedAt": "2027-03-08T00:00:00Z",
+  "lastChangedAt": "2026-12-01T00:00:00Z",
+  "firstSeenAt": "2026-12-01T00:00:00Z",
+  "confidence": "low",
+  "events": []
+}

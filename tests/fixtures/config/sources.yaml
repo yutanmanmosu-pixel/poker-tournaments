@@ -1,0 +1,17 @@
+# E2E テスト用の架空の情報源
+- id: example-tour
+  name: Example Tour
+  kind: official
+  url: https://www.example.com
+
+- id: example-unlinked-tour
+  name: Example Unlinked Tour
+  kind: official
+  url: https://tour.example.org
+  linkable: false
+  unlinkedMessage: この大会の公式サイトは、テスト用の理由でリンクを載せていません。
+
+- id: example-calendar
+  name: Example Calendar
+  kind: discovery
+  url: https://calendar.example.net

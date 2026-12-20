@@ -1,0 +1,26 @@
+# 依存とビルド成果物
+node_modules/
+dist/
+dist-e2e/
+.astro/
+.wrangler/
+
+# テスト結果
+test-results/
+playwright-report/
+blob-report/
+coverage/
+
+# ローカル設定・秘密情報
+.env
+.env.*
+!.env.example
+.dev.vars
+.claude/settings.local.json
+.claude/launch.json
+
+# OS・エディタ
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

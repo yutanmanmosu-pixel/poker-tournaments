@@ -1,0 +1,10 @@
+{
+  // Cloudflare Workers（静的アセットだけ）で公開する。ビルド済みの dist/ をそのまま配信する
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "poker-tournaments",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

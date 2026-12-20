@@ -1,0 +1,17 @@
+---
+import SearchApp from '../components/SearchApp.tsx';
+import Base from '../layouts/Base.astro';
+import { toClientSeries } from '../lib/client-data.ts';
+import { loadAllSeries, loadFx } from '../lib/data.ts';
+
+const series = loadAllSeries().map(toClientSeries);
+const fx = loadFx();
+---
+
+<Base>
+  <h1 class="text-xl font-bold md:text-2xl">海外のポーカー大会を探す</h1>
+  <p class="mt-1 text-sm text-slate-700">
+    海外で開催されるライブ（対面）のポーカー大会を、時期・地域・バイイン（円換算）で絞り込めます。日付と時刻は開催地の現地時間です。
+  </p>
+  <SearchApp client:load series={series} rates={fx.jpyPerUnit} buildNow={Date.now()} />
+</Base>

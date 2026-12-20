@@ -1,0 +1,76 @@
+# 巡回先リスト（SPEC.md 7章）
+# kind: official  … 公式（主催者・会場）。画面にリンクを出してよい
+#       discovery … 新しいシリーズの発見だけに使う。画面にリンクを出さない
+# domains:  公式として扱うドメイン（サブドメインを含む）。省略時は url のホスト名から先頭の www. を除いたもの
+# linkable: false にしたドメインは、公式でも画面ではリンクにしない。理由は unlinkedMessage に書き、画面に出す
+# note: 運用メモ（画面には出さない）
+# URL の生存確認: 2026-12-20（応答コードとリダイレクト先を確認）
+
+- id: wsop
+  name: World Series of Poker（Las Vegas、Europe、Paradise、Circuit）
+  kind: official
+  url: https://www.wsop.com
+  region: null
+  schedulePages: []
+
+- id: wpt
+  name: World Poker Tour
+  kind: official
+  url: https://www.worldpokertour.com
+  region: null
+  note: トップページは 200。記事ページなどは自動取得にボット確認（Cloudflare）が出る（2026-12-20確認）。確認画面は突破しない
+  schedulePages: []
+
+- id: pokerstarslive
+  name: EPT・PokerStars LIVE
+  kind: official
+  url: https://www.pokerstarslive.com
+  region: null
+  linkable: false
+  unlinkedMessage: この大会の公式サイトは、日本からアクセスするとオンラインポーカーのサイトへ転送されるため、リンクを載せていません。
+  note: 日本からのアクセスは pokerstars.com/exit/ に 301 で転送される（2026-12-20確認。ブラウザの User-Agent でも同じ）。オンライン運営会社のドメインに着くため、画面ではリンクにしない
+  schedulePages:
+    - https://www.pokerstarslive.com/ept/paris/
+    - https://www.pokerstarslive.com/ept/montecarlo/
+    - https://www.pokerstarslive.com/ept/barcelona/
+
+- id: apt
+  name: Asian Poker Tour
+  kind: official
+  url: https://www.theasianpokertour.com
+  region: asia
+  schedulePages:
+    - https://www.theasianpokertour.com/series/apt-jeju-classic-south-korea-2027
+    - https://www.theasianpokertour.com/series/apt-taipei-taiwan-2027
+    - https://www.theasianpokertour.com/series/apt-incheon-south-korea-2027
+
+- id: triton
+  name: Triton Poker
+  kind: official
+  url: https://tritonpokerseries.com
+  domains:
+    - tritonpokerseries.com
+    - triton-series.com
+  region: null
+  note: SPEC.md の triton-series.com は接続できなかった（2026-12-20確認）。tritonpokerseries.com は /en-US/home に転送される。大会一覧ページは JavaScript で描画される
+  schedulePages: []
+
+- id: somuchpoker
+  name: Somuchpoker 大会カレンダー（アジア太平洋）
+  kind: discovery
+  url: https://somuchpoker.com/poker-calendar
+  region: asia
+  note: /poker-calendar/{年} に転送される
+
+- id: pokernews
+  name: PokerNews 大会カレンダー
+  kind: discovery
+  url: https://www.pokernews.com/poker-tournaments/
+  region: null
+
+- id: cardplayer
+  name: Card Player 大会カレンダー（米国中心）
+  kind: discovery
+  url: https://www.cardplayer.com/poker-tournaments
+  region: north_america
+  note: SPEC.md の末尾スラッシュ付きURLから、スラッシュなしに転送される

@@ -1,0 +1,50 @@
+---
+import CalendarApp from '../components/CalendarApp.tsx';
+import Base from '../layouts/Base.astro';
+import { toClientSeries } from '../lib/client-data.ts';
+import { REGION_COLORS } from '../lib/constants.ts';
+import { loadAllSeries, loadFx } from '../lib/data.ts';
+import { formatRangeJa } from '../lib/dates.ts';
+import { flagEmoji, locationLabel } from '../lib/format.ts';
+
+const all = loadAllSeries();
+const series = all.map(toClientSeries);
+const fx = loadFx();
+
+// JavaScript が動かない環境向けに、月ごとの一覧も出しておく
+const byMonth = new Map<string, typeof all>();
+for (const s of all) byMonth.set(s.startDate.slice(0, 7), [...(byMonth.get(s.startDate.slice(0, 7)) ?? []), s]);
+---
+
+<Base title="カレンダー" description="海外のライブポーカー大会を、月ごとのカレンダーで一覧できます。">
+  <h1 class="text-xl font-bold md:text-2xl">大会カレンダー</h1>
+  <p class="mt-1 text-sm text-slate-700">
+    <span class="hidden md:inline">シリーズを会期（現地の日付）の横棒で出しています。横棒を押すと詳細が開きます。</span>
+    <span class="md:hidden">開催中・開催予定のシリーズを月ごとに一覧しています（日付は現地）。大会名を押すと詳細が開きます。</span>
+  </p>
+  <div class="mt-4">
+    <CalendarApp client:only="preact" series={series} rates={fx.jpyPerUnit} />
+  </div>
+  <noscript>
+    <p class="mt-4 text-sm">カレンダーの表示には JavaScript が必要です。開催月ごとの一覧を出します。</p>
+    {
+      [...byMonth.entries()].map(([month, list]) => (
+        <section class="mt-4">
+          <h2 class="font-bold">
+            {Number(month.slice(0, 4))}年{Number(month.slice(5, 7))}月
+          </h2>
+          <ul class="mt-2 space-y-1 text-sm">
+            {list.map((s) => (
+              <li style={{ borderLeft: `4px solid ${REGION_COLORS[s.region]}`, paddingLeft: '0.5rem' }}>
+                <a href={`/series/${s.id}`} class="text-blue-700 underline">
+                  {s.name}
+                </a>
+                （{formatRangeJa(s.startDate, s.endDate)}、{flagEmoji(s.venue.country)} {locationLabel(s.venue)}）
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </noscript>
+</Base>

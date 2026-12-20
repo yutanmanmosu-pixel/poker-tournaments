@@ -1,0 +1,213 @@
+---
+// シリーズ詳細（SPEC.md 2章）
+import FavIsland from '../../components/FavIsland.tsx';
+import ScheduleSection from '../../components/ScheduleSection.tsx';
+import SeriesBadges from '../../components/SeriesBadges.tsx';
+import Base from '../../layouts/Base.astro';
+import { toClientSeries } from '../../lib/client-data.ts';
+import { loadBlockedDomains, loadSiteConfig, loadSources, officialDomainEntries } from '../../lib/config.ts';
+import { REGION_COLORS, REGION_LABELS } from '../../lib/constants.ts';
+import { loadAllSeries, loadFx } from '../../lib/data.ts';
+import { formatJst, formatMdW, formatRangeJa, offsetFromJapanLabel } from '../../lib/dates.ts';
+import { findOfficialEntry, isLinkableOfficialUrl } from '../../lib/domains.ts';
+import { ESTIMATE_NOTE, flagEmoji, flightsSummary, locationLabel } from '../../lib/format.ts';
+import { formatMoneyWithYen, formatRate } from '../../lib/fx.ts';
+import type { Series } from '../../lib/schema.ts';
+
+export function getStaticPaths() {
+  return loadAllSeries().map((series) => ({ params: { id: series.id }, props: { series } }));
+}
+
+interface Props {
+  series: Series;
+}
+
+const { series } = Astro.props;
+const fx = loadFx();
+const site = loadSiteConfig();
+const official = officialDomainEntries(loadSources());
+const blocked = loadBlockedDomains();
+
+// 画面に出すリンクは公式ドメインだけ。リンクにしない公式サイトは、その理由を出す
+const officialLinkable = isLinkableOfficialUrl(series.officialUrl, official, blocked);
+const scheduleLinkable = series.scheduleUrl !== null && isLinkableOfficialUrl(series.scheduleUrl, official, blocked);
+const unlinkedMessage = officialLinkable
+  ? null
+  : (findOfficialEntry(series.officialUrl, official)?.unlinkedMessage ?? 'この大会の公式サイトへのリンクは載せていません。');
+const officialIsTopPage = ['', '/'].includes(new URL(series.officialUrl).pathname);
+const scheduleIsPdf = series.scheduleUrl !== null && /\.pdf$/i.test(new URL(series.scheduleUrl).pathname);
+
+const client = toClientSeries(series);
+const main = series.events.find((e) => e.kind === 'main_event') ?? null;
+const mainFlights = main ? flightsSummary(main.flights) : null;
+const rate = series.currency === null ? undefined : fx.jpyPerUnit[series.currency];
+const lastChecked = formatJst(series.lastCheckedAt);
+const badgeInput = {
+  status: series.status,
+  startDate: series.startDate,
+  endDate: series.endDate,
+  venue: { timezone: series.venue.timezone },
+  events: series.events.map((e) => e.id),
+  firstSeenAt: series.firstSeenAt,
+  lastChangedAt: series.lastChangedAt,
+};
+const description = `${series.name}（${locationLabel(series.venue)}、${formatRangeJa(series.startDate, series.endDate)}）の日程・バイイン・スケジュール。`;
+const form = site.errorReportForm;
+const errorReportUrl =
+  form && site.url
+    ? `${form.url}?usp=pp_url&${form.seriesNameEntry}=${encodeURIComponent(series.name)}&${form.pageUrlEntry}=${encodeURIComponent(new URL(`/series/${series.id}`, site.url).href)}`
+    : null;
+const BUTTON = 'inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-bold';
+const DL = 'grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2 text-sm md:grid-cols-[9rem_1fr]';
+---
+
+<Base title={series.name} description={description}>
+  <nav aria-label="パンくずリスト" class="text-sm text-slate-600">
+    <a href="/" class="text-blue-700 underline underline-offset-2">大会を探す</a>
+    <span aria-hidden="true"> › </span>
+    {series.name}
+  </nav>
+
+  <div class="mt-3 rounded-lg border border-slate-200 bg-white p-4 md:p-6" style={{ borderTop: `6px solid ${REGION_COLORS[series.region]}` }}>
+    <h1 class="text-xl font-bold md:text-2xl">{series.name}</h1>
+    <div class="mt-2">
+      <SeriesBadges client:load series={badgeInput} buildNow={Date.now()} />
+    </div>
+    <dl class={`mt-4 ${DL}`}>
+      <dt class="text-slate-600">会場</dt>
+      <dd>{series.venue.name}</dd>
+      <dt class="text-slate-600">開催地</dt>
+      <dd>
+        <span aria-hidden="true">{flagEmoji(series.venue.country)} </span>{locationLabel(series.venue)}<span class="text-slate-600">／{REGION_LABELS[series.region]}</span>
+      </dd>
+      <dt class="text-slate-600">会期（現地）</dt>
+      <dd>{formatRangeJa(series.startDate, series.endDate)}</dd>
+      <dt class="text-slate-600">日本との時差</dt>
+      <dd>{offsetFromJapanLabel(series.venue.timezone, series.startDate, series.endDate)}</dd>
+      <dt class="text-slate-600">通貨</dt>
+      <dd>
+        {
+          series.currency === null
+            ? '未発表'
+            : rate === undefined
+              ? `${series.currency}（為替データが無いため円換算していません）`
+              : `${series.currency}（${formatRate(series.currency, rate)}、${fx.date}時点）`
+        }
+      </dd>
+      <dt class="text-slate-600">ツアー</dt>
+      <dd>{series.tour ?? '独立系'}</dd>
+      <dt class="text-slate-600">最終確認</dt>
+      <dd>{lastChecked}（日本時間）</dd>
+    </dl>
+    <div class="mt-4 flex flex-wrap gap-2">
+      {
+        officialLinkable && (
+          <a href={series.officialUrl} target="_blank" rel="noopener" class={`${BUTTON} bg-slate-900 text-white hover:bg-slate-700`}>
+            {officialIsTopPage ? '公式サイト（トップページ）' : '公式サイト'}
+          </a>
+        )
+      }
+      {
+        scheduleLinkable && series.scheduleUrl && (
+          <a
+            href={series.scheduleUrl}
+            target="_blank"
+            rel="noopener"
+            class={`${BUTTON} border border-slate-400 bg-white text-slate-900 hover:bg-slate-100`}
+          >
+            公式スケジュール{scheduleIsPdf ? '（PDF）' : ''}
+          </a>
+        )
+      }
+      <FavIsland client:load seriesId={series.id} name={series.name} />
+    </div>
+  </div>
+
+  <aside class="mt-4 space-y-2 rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm" aria-label="ご注意" data-testid="series-notice">
+    <p>
+      この情報はAIによる自動収集です（最終確認: {lastChecked} 日本時間）。最新・正確な情報は公式サイトでご確認ください。{
+        officialLinkable && (
+          <a href={series.officialUrl} target="_blank" rel="noopener" class="font-bold text-blue-800 underline underline-offset-2">
+            ［公式サイトを開く］
+          </a>
+        )
+      }
+    </p>
+    {unlinkedMessage && <p>{unlinkedMessage}</p>}
+    {series.confidence === 'low' && <p>この大会の情報は、まだ十分に確認できていません。必ず公式サイトでご確認ください。</p>}
+  </aside>
+
+  <section class="mt-8" aria-labelledby="main-event-title">
+    <h2 id="main-event-title" class="text-lg font-bold">メインイベント</h2>
+    {
+      main ? (
+        <>
+          <dl class={`mt-3 rounded-lg border border-slate-200 bg-white p-4 ${DL}`}>
+            <dt class="text-slate-600">イベント</dt>
+            <dd>
+              {main.eventNo ? `${main.eventNo} ` : ''}
+              {main.name}
+            </dd>
+            <dt class="text-slate-600">開始（現地）</dt>
+            <dd>
+              {formatMdW(main.startDate)}
+              {main.startTime ? ` ${main.startTime}` : ''}
+            </dd>
+            {mainFlights && (
+              <>
+                <dt class="text-slate-600">フライト</dt>
+                <dd>{mainFlights}</dd>
+              </>
+            )}
+            <dt class="text-slate-600">バイイン</dt>
+            <dd>{formatMoneyWithYen(main.buyIn, main.currency, fx.jpyPerUnit)}</dd>
+            <dt class="text-slate-600">保証額（GTD）</dt>
+            <dd>{main.guarantee === null ? '—' : formatMoneyWithYen(main.guarantee, main.currency, fx.jpyPerUnit)}</dd>
+            <dt class="text-slate-600">参加数の目安</dt>
+            <dd>—</dd>
+            <dt class="text-slate-600">優勝賞金の目安</dt>
+            <dd>—</dd>
+          </dl>
+          <p class="mt-2 text-xs text-slate-600">{ESTIMATE_NOTE}この大会は過去の実績データがまだないため、目安を出していません。</p>
+        </>
+      ) : (
+        <p class="mt-2 text-sm">メインイベントの詳細は、まだ発表されていません。</p>
+      )
+    }
+  </section>
+
+  <section class="mt-8" aria-labelledby="schedule-title">
+    <h2 id="schedule-title" class="text-lg font-bold">スケジュール</h2>
+    {
+      series.events.length > 0 ? (
+        <>
+          <p class="mt-1 text-sm text-slate-700">
+            日付と時刻は現地時間です。
+            {series.status === 'announced' && '全体のスケジュールはまだ発表されていないため、発表済みのイベントだけを載せています。'}
+            {series.status === 'schedule_published' && '主なイベントだけを載せています。すべてのイベントは公式スケジュールでご確認ください。'}
+          </p>
+          <div class="mt-3">
+            <ScheduleSection client:visible events={client.events} rates={fx.jpyPerUnit} />
+          </div>
+        </>
+      ) : (
+        <p class="mt-2 text-sm">スケジュールはまだ発表されていません。</p>
+      )
+    }
+  </section>
+
+  <section class="mt-8" aria-labelledby="history-title">
+    <h2 id="history-title" class="text-lg font-bold">過去の開催</h2>
+    <p class="mt-2 text-sm">同じシリーズ・同じ会場の過去の開催実績は、まだ取り込んでいません。</p>
+  </section>
+
+  {
+    errorReportUrl && (
+      <p class="mt-8 text-sm">
+        <a href={errorReportUrl} target="_blank" rel="noopener" class="text-blue-700 underline underline-offset-2">
+          情報の誤りを報告
+        </a>
+      </p>
+    )
+  }
+</Base>

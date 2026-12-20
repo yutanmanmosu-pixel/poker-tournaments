@@ -1,0 +1,29 @@
+{
+  "id": "triton-one-jeju-2027",
+  "lineage": "triton-one-jeju@jeju",
+  "name": "Triton ONE Jeju 2027",
+  "tour": "Triton",
+  "venue": {
+    "name": "LES A Casino",
+    "city": "Jeju",
+    "cityJa": "済州",
+    "country": "KR",
+    "timezone": "Asia/Seoul"
+  },
+  "region": "asia",
+  "startDate": "2027-02-25",
+  "endDate": "2027-03-07",
+  "currency": null,
+  "status": "announced",
+  "officialUrl": "https://tritonpokerseries.com/news/headlines/two-familiar-favorites-and-a-mystery-new-location-as-triton-reveals-2027-schedule",
+  "scheduleUrl": null,
+  "sources": [
+    "https://tritonpokerseries.com/news/headlines/two-familiar-favorites-and-a-mystery-new-location-as-triton-reveals-2027-schedule",
+    "https://somuchpoker.com/events-calendar/triton/2027/triton-one-jeju-2027"
+  ],
+  "lastCheckedAt": "2026-12-20T07:30:00Z",
+  "lastChangedAt": "2026-12-20T07:30:00Z",
+  "firstSeenAt": "2026-12-20T07:30:00Z",
+  "confidence": "low",
+  "events": []
+}

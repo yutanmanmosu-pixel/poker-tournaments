@@ -1,0 +1,30 @@
+{
+  "id": "ept-barcelona-2027",
+  "lineage": "ept-barcelona@barcelona",
+  "name": "EPT Barcelona 2027",
+  "tour": "EPT",
+  "venue": {
+    "name": "Casino Barcelona",
+    "city": "Barcelona",
+    "cityJa": "バルセロナ",
+    "country": "ES",
+    "timezone": "Europe/Madrid"
+  },
+  "region": "europe",
+  "startDate": "2027-08-15",
+  "endDate": "2027-08-28",
+  "currency": "EUR",
+  "status": "announced",
+  "officialUrl": "https://www.pokerstarslive.com/ept/barcelona/",
+  "scheduleUrl": null,
+  "sources": [
+    "https://www.pokerstarslive.com/ept/barcelona/",
+    "https://www.pokernews.com/news/2026/11/pokerstars-reveals-2027-ept-schedule-buy-in-changes-52777.htm",
+    "https://somuchpoker.com/news/ept-2027-schedule-dates-main-event-buy-in"
+  ],
+  "lastCheckedAt": "2026-12-20T07:30:00Z",
+  "lastChangedAt": "2026-12-20T07:30:00Z",
+  "firstSeenAt": "2026-12-20T07:30:00Z",
+  "confidence": "low",
+  "events": []
+}

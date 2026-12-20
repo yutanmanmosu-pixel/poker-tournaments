@@ -1,0 +1,26 @@
+# サイト全体の設定（SPEC.md 4章・9章）
+name: 海外ポーカー大会まとめ
+description: 海外で開催されるライブ（対面）ポーカー大会を、時期・地域・バイインで探せる日本語サイト
+
+# 公開URL（Cloudflare で公開したあとに設定する。未設定なら null）
+url: null
+
+# 公開前チェック（SPEC.md 11章）が終わるまで true にしておく。
+# true の間は全ページに noindex を付け、robots.txt で全体を Disallow にする
+noindex: true
+
+# 誤り報告用の Google フォーム（フェーズ5で設定）。null の間はリンクを出さない
+# 例:
+# errorReportForm:
+#   url: https://docs.google.com/forms/d/e/xxxxxxxx/viewform
+#   seriesNameEntry: entry.0000000000
+#   pageUrlEntry: entry.0000000000
+errorReportForm: null
+
+# 問い合わせ先（フェーズ5で誤り報告と同じ Google フォームを設定）。null の間は「準備中」と出す
+contactUrl: null
+
+# 公式サイト（sources.yaml の official）以外で、画面にリンクを出してよいドメイン。
+# ビルド後の検査で、これ以外の外部リンクがあればビルドを失敗させる
+extraLinkDomains:
+  - ncasa-japan.jp   # 依存症対策全国センター（相談窓口の案内）

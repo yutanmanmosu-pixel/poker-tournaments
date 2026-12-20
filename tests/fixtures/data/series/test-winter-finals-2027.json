@@ -1,0 +1,48 @@
+{
+  "id": "test-winter-finals-2027",
+  "lineage": "test-winter-finals@barcelona",
+  "name": "Test Winter Finals 2027",
+  "tour": "Example Tour",
+  "venue": {
+    "name": "Example Seaside Casino",
+    "city": "Barcelona",
+    "cityJa": "バルセロナ",
+    "country": "ES",
+    "timezone": "Europe/Madrid"
+  },
+  "region": "europe",
+  "startDate": "2027-02-01",
+  "endDate": "2027-02-10",
+  "currency": "EUR",
+  "status": "schedule_published",
+  "officialUrl": "https://www.example.com/winter",
+  "scheduleUrl": null,
+  "sources": [
+    "https://calendar.example.net/test-winter-finals-2027"
+  ],
+  "lastCheckedAt": "2027-03-08T00:00:00Z",
+  "lastChangedAt": "2026-12-01T00:00:00Z",
+  "firstSeenAt": "2026-12-01T00:00:00Z",
+  "confidence": "medium",
+  "events": [
+    {
+      "id": "test-winter-finals-2027--1",
+      "eventNo": "#1",
+      "name": "Winter Main Event",
+      "eventKey": "main-event",
+      "kind": "main_event",
+      "game": "NLH",
+      "formats": [],
+      "startDate": "2027-02-05",
+      "startTime": null,
+      "flights": [],
+      "buyIn": 1000,
+      "fee": null,
+      "currency": "EUR",
+      "guarantee": null,
+      "startingStack": null,
+      "levelMinutes": null,
+      "sourceUrl": "https://www.example.com/winter"
+    }
+  ]
+}

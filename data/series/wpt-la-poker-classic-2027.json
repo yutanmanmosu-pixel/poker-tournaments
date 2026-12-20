@@ -1,0 +1,48 @@
+{
+  "id": "wpt-la-poker-classic-2027",
+  "lineage": "wpt-la-poker-classic@commerce",
+  "name": "WPT LA Poker Classic 2027",
+  "tour": "WPT",
+  "venue": {
+    "name": "Commerce Casino",
+    "city": "Commerce",
+    "cityJa": "ロサンゼルス近郊",
+    "country": "US",
+    "timezone": "America/Los_Angeles"
+  },
+  "region": "north_america",
+  "startDate": "2027-01-15",
+  "endDate": "2027-03-07",
+  "currency": "USD",
+  "status": "announced",
+  "officialUrl": "https://www.worldpokertour.com",
+  "scheduleUrl": null,
+  "sources": [
+    "https://pokernews.com/news/2026/09/wpt-la-poker-classic-return-52488.htm"
+  ],
+  "lastCheckedAt": "2026-12-20T07:30:00Z",
+  "lastChangedAt": "2026-12-20T07:30:00Z",
+  "firstSeenAt": "2026-12-20T07:30:00Z",
+  "confidence": "low",
+  "events": [
+    {
+      "id": "wpt-la-poker-classic-2027--wpt-la-poker-classic-championship",
+      "eventNo": null,
+      "name": "WPT LA Poker Classic Championship",
+      "eventKey": "main-event",
+      "kind": "main_event",
+      "game": null,
+      "formats": ["freezeout"],
+      "startDate": "2027-02-26",
+      "startTime": null,
+      "flights": [],
+      "buyIn": 10000,
+      "fee": null,
+      "currency": "USD",
+      "guarantee": null,
+      "startingStack": null,
+      "levelMinutes": null,
+      "sourceUrl": "https://pokernews.com/news/2026/09/wpt-la-poker-classic-return-52488.htm"
+    }
+  ]
+}
