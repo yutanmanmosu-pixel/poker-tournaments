@@ -4,14 +4,19 @@
 # domains:  公式として扱うドメイン（サブドメインを含む）。省略時は url のホスト名から先頭の www. を除いたもの
 # linkable: false にしたドメインは、公式でも画面ではリンクにしない。理由は unlinkedMessage に書き、画面に出す
 # note: 運用メモ（画面には出さない）
-# URL の生存確認: 2026-12-20（応答コードとリダイレクト先を確認）
+# schedulePages: シリーズの一覧ページ。月曜の巡回で読み、未登録のシリーズを探す（登録済みのシリーズは、
+#   データの officialUrl・scheduleUrl を毎日の巡回で読むので、ここに書かなくてよい）
+# browserPages: JavaScript で描画するため、ブラウザで開くページ
+# URL の生存確認: 2026-12-20（応答コードとリダイレクト先を確認。巡回と同じ取得処理で確認）
 
 - id: wsop
   name: World Series of Poker（Las Vegas、Europe、Paradise、Circuit）
   kind: official
   url: https://www.wsop.com
   region: null
-  schedulePages: []
+  note: /schedule/ に開催予定のシリーズ（Circuit を含む）が並ぶ。「Online Tickets」「ClubGG Qualifiers」はオンライン予選の印なので取り込まない
+  schedulePages:
+    - https://www.wsop.com/schedule/
 
 - id: wpt
   name: World Poker Tour
@@ -28,7 +33,7 @@
   region: null
   linkable: false
   unlinkedMessage: この大会の公式サイトは、日本からアクセスするとオンラインポーカーのサイトへ転送されるため、リンクを載せていません。
-  note: 日本からのアクセスは pokerstars.com/exit/ に 301 で転送される（2026-12-20確認。ブラウザの User-Agent でも同じ）。オンライン運営会社のドメインに着くため、画面ではリンクにしない
+  note: 日本からのアクセスは pokerstars.com/exit/ に 301 で転送される（2026-12-20確認。ブラウザの User-Agent でも同じ。robots.txt も同じ）。オンライン運営会社のドメインに着くため、画面ではリンクにしない。転送されたときは取得しない
   schedulePages:
     - https://www.pokerstarslive.com/ept/paris/
     - https://www.pokerstarslive.com/ept/montecarlo/
@@ -39,10 +44,9 @@
   kind: official
   url: https://www.theasianpokertour.com
   region: asia
+  note: /series に開催予定と過去のシリーズが並ぶ。シリーズのページは /events に転送され、スケジュールの PDF へのリンクがある
   schedulePages:
-    - https://www.theasianpokertour.com/series/apt-jeju-classic-south-korea-2027
-    - https://www.theasianpokertour.com/series/apt-taipei-taiwan-2027
-    - https://www.theasianpokertour.com/series/apt-incheon-south-korea-2027
+    - https://www.theasianpokertour.com/series
 
 - id: triton
   name: Triton Poker
@@ -52,8 +56,20 @@
     - tritonpokerseries.com
     - triton-series.com
   region: null
-  note: SPEC.md の triton-series.com は接続できなかった（2026-12-20確認）。tritonpokerseries.com は /en-US/home に転送される。大会一覧ページは JavaScript で描画される
-  schedulePages: []
+  note: SPEC.md の triton-series.com は接続できなかった（2026-12-20確認）。tritonpokerseries.com は /en-US/home に転送される。大会一覧（/events）は JavaScript で描画されるので、ブラウザで開く
+  schedulePages:
+    - https://tritonpokerseries.com/events
+  browserPages:
+    - https://tritonpokerseries.com/events
+
+- id: commerce-casino
+  name: Commerce Casino（WPT LA Poker Classic の会場）
+  kind: official
+  url: https://commercecasino.com
+  region: north_america
+  note: WPT の公式サイトは自動取得にボット確認が出るため、LA Poker Classic の日程は会場の公式ページから取る（2026-12-20確認）。ページは開催年ごとに変わる（lapc-27 → 次は lapc-28 の見込み）ので、年が変わったら schedulePages を直す
+  schedulePages:
+    - https://commercecasino.com/tournament/lapc-27/
 
 - id: somuchpoker
   name: Somuchpoker 大会カレンダー（アジア太平洋）

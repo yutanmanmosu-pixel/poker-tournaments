@@ -20,6 +20,27 @@ errorReportForm: null
 # 問い合わせ先（フェーズ5で誤り報告と同じ Google フォームを設定）。null の間は「準備中」と出す
 contactUrl: null
 
+# AI 巡回（SPEC.md 5章・9章）。モデル名と実行上限はここで決め、コードには書かない
+crawl:
+  # 抽出に使うモデル。検証に落ちたら retryModel で1回だけやり直す
+  extractModel: claude-haiku-5-5
+  retryModel: claude-sonnet-5-5
+  # モデルごとの設定。料金は100万トークンあたりのドル（2026-12-20 時点の料金表）で、費用の記録と月の上限の判定に使う。
+  # Haiku 5.5 は入力が10万トークンを超えると、その呼び出しすべてが longInput の料金になる。長いページは10万トークン未満に分けて渡す。
+  # effort は考える深さ。refusalFallback: true のモデルは、安全上の理由で断られたとき API 側で別のモデルに切り替える
+  models:
+    claude-haiku-5-5:
+      { inputUsdPerMTok: 0.10, outputUsdPerMTok: 0.50, effort: medium, longInput: { aboveTokens: 100000, inputUsdPerMTok: 0.50, outputUsdPerMTok: 2.50 } }
+    claude-sonnet-5-5: { inputUsdPerMTok: 2, outputUsdPerMTok: 10, effort: high, refusalFallback: true }
+  # 暴走防止の上限。超えたらその時点で止めて Issue を作る（Anthropic Console 側の利用上限とは別）
+  limits:
+    aiCallsPerRun: 60      # 1回の実行での AI 呼び出し（初回の全件巡回で30回前後）
+    webSearchesPerRun: 0   # 1回の実行での Web 検索（過去実績の収集で使う。いまは使わない）
+    pagesPerRun: 200       # 1回の実行で取得するページ
+    monthlyCostUsd: 10     # 1か月の AI 費用の上限（data/_meta/state.json の記録で判定）
+  # 月曜（日本時間）は全シリーズ、それ以外の日は開催 windowDays 日前〜開催中のシリーズだけを巡回する
+  windowDays: 30
+
 # 公式サイト（sources.yaml の official）以外で、画面にリンクを出してよいドメイン。
 # ビルド後の検査で、これ以外の外部リンクがあればビルドを失敗させる
 extraLinkDomains:

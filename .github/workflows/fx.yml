@@ -1,7 +1,7 @@
 # 為替レートの毎日の更新（SPEC.md 5章）。
 # 取得・検査に通ったら data/fx.json を main にコミットし、Cloudflare が自動で公開し直す。
 # 取得に失敗した日は何も変えない（サイトは直前のレートのまま）。前回から大きく変わった日は、反映せずに Issue で確認を頼む。
-# TODO(フェーズ3): crawl.yml の最終成功日が8日以上前なら Issue を作る処理をここに足す
+# あわせて、大会情報の巡回（crawl.yml）が8日以上最後まで動いていなければ Issue を作る（SPEC.md 5章）
 name: 為替レートの更新
 
 on:
@@ -75,6 +75,33 @@ jobs:
           TITLE: ${{ steps.fx.outputs.issue_title }}
           PREFIX: ${{ steps.fx.outputs.issue_prefix }}
           BODY_FILE: ${{ steps.fx.outputs.issue_body_file }}
+        run: |
+          # 日本語の題名は検索で拾えないことがあるので、開いている Issue の題名の先頭で照合する
+          gh issue list --state open --limit 100 --json number,title > "$RUNNER_TEMP/issues.json"
+          existing=$(node -e '
+            const issues = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+            const hit = issues.find((issue) => issue.title.startsWith(process.env.PREFIX));
+            if (hit) console.log(hit.number);
+          ' "$RUNNER_TEMP/issues.json")
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file "$BODY_FILE"
+          else
+            gh issue create --title "$TITLE" --body-file "$BODY_FILE"
+          fi
+
+      # 為替の取得に失敗した日も確かめる
+      - name: 大会情報の巡回が止まっていないか確かめる
+        id: crawl
+        if: ${{ !cancelled() }}
+        run: node scripts/check-crawl.ts
+
+      - name: 巡回が止まっていれば Issue で知らせる
+        if: ${{ !cancelled() && steps.crawl.outputs.stale == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ steps.crawl.outputs.issue_title }}
+          PREFIX: ${{ steps.crawl.outputs.issue_prefix }}
+          BODY_FILE: ${{ steps.crawl.outputs.issue_body_file }}
         run: |
           # 日本語の題名は検索で拾えないことがあるので、開いている Issue の題名の先頭で照合する
           gh issue list --state open --limit 100 --json number,title > "$RUNNER_TEMP/issues.json"

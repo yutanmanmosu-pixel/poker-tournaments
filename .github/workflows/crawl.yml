@@ -1,0 +1,111 @@
+# 大会情報の巡回（SPEC.md 5章）。毎日 日本時間 3:00 に動く。
+# 月曜（と初回）は全シリーズ、それ以外の日は開催30日前〜開催中のシリーズだけを読む。内容が変わっていないページでは AI を呼ばない。
+# 公開してよい変更は main にコミットし（Cloudflare が自動で公開し直す）、大きな変化や検証エラーは要確認 PR にする。
+# 取得・抽出の失敗が続いたときと、実行上限に達したときは Issue で知らせる。
+# AI には Secrets の ANTHROPIC_API_KEY を使う。未登録のあいだは、ページの取得と差分判定の確認（dry run）だけを行う
+name: 大会情報の巡回
+
+on:
+  schedule:
+    - cron: '0 18 * * *' # 日本時間 3:00
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 巡回の範囲（auto は月曜と初回だけ全シリーズ）
+        type: choice
+        options: [auto, all, window]
+        default: auto
+      force:
+        description: 内容が変わっていないページも AI で読み直す
+        type: boolean
+        default: false
+      only:
+        description: このシリーズだけを巡回する（id をカンマ区切り。空なら全部）
+        type: string
+        default: ''
+      dry_run:
+        description: 取得と差分判定だけを行い、AI は呼ばない（何も書き換えない）
+        type: boolean
+        default: false
+  push:
+    # 巡回の仕組みや情報源を変えたときは、その場で1回動かして確かめる（変化のないページでは AI を呼ばない）
+    branches: [main]
+    paths:
+      - .github/workflows/crawl.yml
+      - scripts/crawl.ts
+      - scripts/crawl-publish.ts
+      - src/crawl/**
+      - config/sources.yaml
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+# データを書き換えるジョブ（fx / crawl / results）は同じグループにして、コミットの衝突を防ぐ
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - run: npm ci
+
+      - name: ブラウザを入れる（JavaScript で描画するページ用）
+        run: npx playwright install --with-deps chromium
+
+      - name: 閉じられた要確認 PR を調べる
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr list --state closed --limit 100 --json headRefName,closedAt,mergedAt \
+            --jq '[.[] | select(.headRefName | startswith("crawl/review/")) | select(.mergedAt == null) | {seriesId: (.headRefName | ltrimstr("crawl/review/")), closedAt}]' \
+            > "$RUNNER_TEMP/closed-reviews.json"
+
+      - name: 巡回する
+        id: crawl
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+          PW_CHANNEL: chromium
+          CRAWL_CLOSED_REVIEWS_FILE: ${{ runner.temp }}/closed-reviews.json
+          CRAWL_OUT_DIR: ${{ runner.temp }}/crawl
+          MODE: ${{ inputs.mode || 'auto' }}
+          FORCE: ${{ inputs.force && 'true' || '' }}
+          ONLY: ${{ inputs.only }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || '' }}
+        run: |
+          args=(--mode "$MODE")
+          if [ -n "$FORCE" ]; then args+=(--force); fi
+          if [ -n "$ONLY" ]; then args+=(--only "$ONLY"); fi
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::warning::ANTHROPIC_API_KEY が未登録のため、取得と差分判定の確認だけを行います"
+            args+=(--dry-run)
+          elif [ -n "$DRY_RUN" ]; then
+            args+=(--dry-run)
+          fi
+          node scripts/crawl.ts "${args[@]}"
+
+      - name: データ検証とテスト
+        run: |
+          npm run validate
+          npm test
+
+      - name: GitHub に反映する（コミット・要確認 PR・Issue）
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MANIFEST: ${{ steps.crawl.outputs.manifest }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          node scripts/crawl-publish.ts "$MANIFEST"

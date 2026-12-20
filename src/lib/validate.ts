@@ -46,7 +46,7 @@ export function slugify(text: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-/** イベントの id は `${seriesId}--${eventNo（#を除く）}`。番号が無ければイベント名から作る */
+/** イベントの id は `${seriesId}--${eventNo（#を除く）}`。番号が無ければイベント名から作る（同じ名前が複数あるときは開始日を足す） */
 export function expectedEventId(seriesId: string, eventNo: string | null, name: string): string {
   const key = eventNo ? slugify(eventNo.replace(/^#/, '')) : slugify(name);
   return `${seriesId}--${key}`;
@@ -154,7 +154,9 @@ export function validateSeries(series: Series, file: string, ctx: RuleContext): 
     if (seen.has(e.id)) error(`events[${i}].id`, `イベントの id が重複しています: ${e.id}`);
     seen.add(e.id);
     const expected = expectedEventId(series.id, e.eventNo, e.name);
-    if (e.id !== expected) error(`events[${i}].id`, `イベントの id は ${expected} にしてください`);
+    // 番号が無く同じ名前のイベントが複数あるときは、開始日を足した id も認める（例: …--nightly-freezeout-2027-01-14）
+    const withDate = e.eventNo === null ? `${expected}-${e.startDate}` : null;
+    if (e.id !== expected && e.id !== withDate) error(`events[${i}].id`, `イベントの id は ${expected} にしてください`);
     if (e.eventNo !== null && !/^#\d+[A-Za-z]?$/.test(e.eventNo)) warn(`events[${i}].eventNo`, 'eventNo は "#12" の形にしてください');
   });
   if (series.status === 'schedule_published' && series.events.length === 0) {

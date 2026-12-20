@@ -20,8 +20,38 @@ const siteConfigSchema = z.strictObject({
     .nullable(),
   contactUrl: z.url().nullable(),
   extraLinkDomains: z.array(z.string().min(1)).default([]),
+  crawl: z
+    .strictObject({
+      extractModel: z.string().min(1),
+      retryModel: z.string().min(1),
+      models: z.record(
+        z.string().min(1),
+        z.strictObject({
+          inputUsdPerMTok: z.number().nonnegative(),
+          outputUsdPerMTok: z.number().nonnegative(),
+          effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']),
+          refusalFallback: z.boolean().default(false),
+          /** 入力がこのトークン数を超えた呼び出しは、1回分すべてが longInput の料金になる（Haiku 5.5 など） */
+          longInput: z
+            .strictObject({ aboveTokens: z.int().positive(), inputUsdPerMTok: z.number().nonnegative(), outputUsdPerMTok: z.number().nonnegative() })
+            .optional(),
+        }),
+      ),
+      limits: z.strictObject({
+        aiCallsPerRun: z.int().nonnegative(),
+        webSearchesPerRun: z.int().nonnegative(),
+        pagesPerRun: z.int().positive(),
+        monthlyCostUsd: z.number().nonnegative(),
+      }),
+      windowDays: z.int().positive(),
+    })
+    .refine((c) => c.extractModel in c.models && c.retryModel in c.models, {
+      message: 'models に extractModel と retryModel の設定を書いてください',
+    })
+    .optional(),
 });
 export type SiteConfig = z.infer<typeof siteConfigSchema>;
+export type CrawlConfig = NonNullable<SiteConfig['crawl']>;
 
 const sourceEntrySchema = z.strictObject({
   id: z.string().min(1),
@@ -33,7 +63,10 @@ const sourceEntrySchema = z.strictObject({
   linkable: z.boolean().optional(),
   unlinkedMessage: z.string().min(1).optional(),
   note: z.string().optional(),
+  /** 新しいシリーズを探すスケジュール一覧のページ（月曜に読む） */
   schedulePages: z.array(z.url()).optional(),
+  /** JavaScript で描画するため、ブラウザで開くページ（通常の取得では、メニューなどだけで本文が空になる） */
+  browserPages: z.array(z.url()).optional(),
 });
 export type SourceEntry = z.infer<typeof sourceEntrySchema>;
 
