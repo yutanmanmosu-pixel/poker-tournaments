@@ -2,7 +2,7 @@
 // 全ページ共通の枠。フッターに免責文（SPEC.md 8章）、法令の注意、換算レートを出す
 import '../styles/global.css';
 import { loadSiteConfig } from '../lib/config.ts';
-import { loadAllSeries, loadFx } from '../lib/data.ts';
+import { loadFx, usedCurrencies } from '../lib/data.ts';
 import { formatRate } from '../lib/fx.ts';
 
 interface Props {
@@ -13,11 +13,7 @@ interface Props {
 const { title, description } = Astro.props;
 const site = loadSiteConfig();
 const fx = loadFx();
-const currencies = [
-  ...new Set(
-    loadAllSeries().flatMap((s) => [s.currency, ...s.events.map((e) => e.currency)]).filter((c): c is string => c !== null && c !== 'JPY'),
-  ),
-].sort();
+const currencies = usedCurrencies();
 const pageTitle = title ? `${title}｜${site.name}` : site.name;
 const path = Astro.url.pathname.replace(/\.html$/, '');
 const nav = [

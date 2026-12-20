@@ -67,3 +67,12 @@ export function loadFx(dir = dataDir()): FxRates {
 export function loadHistory(dir = dataDir()): PastResult[] {
   return readHistoryFiles(dir).flatMap(({ raw }) => z.array(pastResultSchema).parse(raw));
 }
+
+/** データに出てくる通貨（円を除く、通貨コード順）。為替レートを取るのも、ページ下部に換算レートを出すのもこの通貨 */
+export function usedCurrencies(dir = dataDir()): string[] {
+  const codes = [
+    ...loadAllSeries(dir).flatMap((s) => [s.currency, ...s.events.map((e) => e.currency)]),
+    ...loadHistory(dir).map((r) => r.currency),
+  ];
+  return [...new Set(codes.filter((c): c is string => c !== null && c !== 'JPY'))].sort();
+}

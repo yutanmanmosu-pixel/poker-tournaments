@@ -2,7 +2,7 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadBlockedDomains, loadSiteConfig, loadSources, officialDomainEntries } from '../../src/lib/config.ts';
-import { loadFx, readSeriesFiles } from '../../src/lib/data.ts';
+import { loadFx, readSeriesFiles, usedCurrencies } from '../../src/lib/data.ts';
 import { seriesSchema, type Series } from '../../src/lib/schema.ts';
 import { validateSeries, validateSeriesSet, type Issue } from '../../src/lib/validate.ts';
 
@@ -47,11 +47,11 @@ describe('data/（収録データ）', () => {
     }
   });
 
-  it('為替レートは使っている通貨を（Frankfurter に無い通貨を除いて）すべて含む', () => {
+  it('為替レートは、データに出てくる通貨をすべて含む', () => {
     const fx = loadFx(resolve('data'));
-    const used = new Set(series.flatMap((s) => [s.currency, ...s.events.map((e) => e.currency)]));
-    const missing = [...used].filter((c): c is string => c !== null && c !== 'JPY' && fx.jpyPerUnit[c] === undefined);
-    expect(missing.filter((c) => !['TWD', 'MOP', 'VND'].includes(c))).toEqual([]);
+    const used = usedCurrencies(resolve('data'));
+    expect(used.length).toBeGreaterThan(0);
+    expect(used.filter((c) => fx.jpyPerUnit[c] === undefined)).toEqual([]);
   });
 
   it('公開前チェックが終わるまで noindex にしている', () => {
