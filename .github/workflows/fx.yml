@@ -1,0 +1,83 @@
+# 為替レートの毎日の更新（SPEC.md 5章）。
+# 取得・検査に通ったら data/fx.json を main にコミットし、Cloudflare が自動で公開し直す。
+# 取得に失敗した日は何も変えない（サイトは直前のレートのまま）。前回から大きく変わった日は、反映せずに Issue で確認を頼む。
+# TODO(フェーズ3): crawl.yml の最終成功日が8日以上前なら Issue を作る処理をここに足す
+name: 為替レートの更新
+
+on:
+  schedule:
+    - cron: '30 0 * * *' # 日本時間 9:30
+  workflow_dispatch:
+    inputs:
+      accept_large_change:
+        description: 大きな変化を確認済みとして反映する
+        type: boolean
+        default: false
+  push:
+    # 更新の仕組みを変えたときは、その場で1回動かして確かめる
+    branches: [main]
+    paths:
+      - .github/workflows/fx.yml
+      - scripts/fx-update.ts
+      - src/lib/fx-update.ts
+
+permissions:
+  contents: write
+  issues: write
+
+# データを書き換えるジョブ（fx / crawl / results）は同じグループにして、コミットの衝突を防ぐ
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - run: npm ci
+
+      - name: 為替レートを取得する
+        id: fx
+        run: node scripts/fx-update.ts
+        env:
+          FX_ACCEPT_LARGE_CHANGE: ${{ inputs.accept_large_change && '1' || '' }}
+
+      - name: データ検証とテスト
+        if: steps.fx.outputs.status == 'updated'
+        run: |
+          npm run validate
+          npm test
+
+      - name: コミットして push する
+        if: steps.fx.outputs.status == 'updated'
+        env:
+          FX_DATE: ${{ steps.fx.outputs.date }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/fx.json
+          git commit -m "為替レートを更新（${FX_DATE}）"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: 大きな変化の確認を Issue で頼む
+        if: steps.fx.outputs.status == 'held'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ steps.fx.outputs.issue_title }}
+          BODY_FILE: ${{ steps.fx.outputs.issue_body_file }}
+        run: |
+          existing=$(gh issue list --state open --search '為替レートの大きな変化を確認してください in:title' --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file "$BODY_FILE"
+          else
+            gh issue create --title "$TITLE" --body-file "$BODY_FILE"
+          fi

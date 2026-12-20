@@ -65,7 +65,7 @@ for (const { file, raw } of tryLoad(`${rel(dir)}/history`, () => readHistoryFile
 
 const fxFile = fxFilePath(dir);
 if (!existsSync(fxFile)) {
-  issues.push({ level: 'error', file: fxFile, path: '', message: '為替レートのファイルがありません（npm run fx:snapshot で作れます）' });
+  issues.push({ level: 'error', file: fxFile, path: '', message: '為替レートのファイルがありません（npm run fx:update で作れます）' });
 } else {
   const fx = tryLoad(fxFile, () => fxRatesSchema.parse(JSON.parse(readFileSync(fxFile, 'utf8'))), null);
   if (fx) {

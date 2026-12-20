@@ -37,6 +37,7 @@ test('公開前は robots.txt で全体を除ける', async ({ request }) => {
 
 test('換算レートが無い通貨は、その旨をフッターに出す', async ({ page }) => {
   await open(page, '/about');
+  await expect(page.getByRole('heading', { name: '換算レート（2027-03-09時点）' })).toBeVisible();
   await expect(page.getByTestId('fx-rates')).toContainText('TWD: 為替データが無いため円換算していません');
   await expect(page.getByTestId('fx-rates')).toContainText('100 KRW = 11.00円');
 });

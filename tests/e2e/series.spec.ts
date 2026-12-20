@@ -21,6 +21,10 @@ test('公式リンク・注意書き・誤り報告のリンクを出す', async
 
   await expect(page.locator('[data-badge]')).toHaveText(['スケジュール公開', 'まもなく', 'NEW']);
 
+  // 現地通貨の原額を主にして、円換算を「約」付きで添える（₩2,000,000 × 0.11円 = 22万円）
+  const main = page.locator('section', { has: page.getByRole('heading', { name: 'メインイベント' }) });
+  await expect(main.getByText('₩2,000,000（約22万円）')).toBeVisible();
+
   const report = page.getByRole('link', { name: '情報の誤りを報告' });
   const href = (await report.getAttribute('href')) ?? '';
   expect(href.startsWith('https://forms.example.net/report?usp=pp_url&')).toBe(true);

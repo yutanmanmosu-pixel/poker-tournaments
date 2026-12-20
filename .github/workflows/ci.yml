@@ -1,0 +1,63 @@
+# PR の作成・更新時と main への push 時の検査（SPEC.md 5章）。
+# 型チェック、単体テスト、データ検証、ビルド（禁止ドメインのリンク検査を含む）、E2E テスト
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 型チェック・テスト・データ検証・ビルド
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: 型チェック
+        run: npx astro check
+      - name: 単体テスト
+        run: npm test
+      - name: データ検証
+        run: npm run validate
+      - name: ビルドとリンク検査
+        run: npm run build
+
+  e2e:
+    name: E2E テスト（架空データ）
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # CI では Playwright 同梱の Chromium を使う（手元では Microsoft Edge）
+      PW_CHANNEL: chromium
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: ブラウザを入れる
+        run: npx playwright install --with-deps chromium
+      - name: E2E テスト
+        run: npm run test:e2e
+      - name: 失敗したときの記録を残す
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7
