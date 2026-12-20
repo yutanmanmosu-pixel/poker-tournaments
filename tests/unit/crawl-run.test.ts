@@ -5,11 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ExtractRequest, ExtractResult, Extractor } from '../../src/crawl/ai.ts';
-import type { ExtractedEvent, ExtractedSeries, Extraction } from '../../src/crawl/extraction.ts';
+import { DISCOVERY_NOTE, type ExtractedEvent, type ExtractedSeries, type Extraction } from '../../src/crawl/extraction.ts';
 import { FetchError, type FetchedDocument } from '../../src/crawl/fetcher.ts';
 import { fingerprint } from '../../src/crawl/merge.ts';
 import { buildManifest } from '../../src/crawl/report.ts';
-import { runCrawl, writeCrawlResult, type CrawlOptions, type CrawlResult } from '../../src/crawl/run.ts';
+import { runCrawl, splitInHalf, writeCrawlResult, type CrawlOptions, type CrawlResult } from '../../src/crawl/run.ts';
 import { loadState } from '../../src/crawl/state.ts';
 import { officialDomainEntries, type CrawlConfig, type SourceEntry } from '../../src/lib/config.ts';
 import { seriesSchema, type Series } from '../../src/lib/schema.ts';
@@ -111,19 +111,19 @@ class FakeFetcher {
   }
 }
 
-type Handler = (request: ExtractRequest, model: string) => Extraction | { error: string };
+type Handler = (request: ExtractRequest, model: string) => Extraction | { error: string; truncated?: boolean };
 
 class FakeExtractor implements Extractor {
-  readonly calls: { model: string; urls: string[]; known: string[] }[] = [];
+  readonly calls: { model: string; urls: string[]; known: string[]; note: string | undefined }[] = [];
   handler: Handler;
   constructor(handler: Handler) {
     this.handler = handler;
   }
   async extract(request: ExtractRequest, model: string): Promise<ExtractResult> {
-    this.calls.push({ model, urls: request.documents.map((d) => d.url), known: request.known.map((k) => k.id) });
+    this.calls.push({ model, urls: request.documents.map((d) => d.url), known: request.known.map((k) => k.id), note: request.pageNote });
     const usage = { inputTokens: 1000, outputTokens: 200, costUsd: 0.001 };
     const out = this.handler(request, model);
-    if ('error' in out) return { ok: false, model, error: out.error, usage, fatal: false };
+    if ('error' in out) return { ok: false, model, error: out.error, usage, fatal: false, truncated: out.truncated };
     return { ok: true, model, data: structuredClone(out), usage };
   }
 }
@@ -268,7 +268,14 @@ describe('runCrawl（完了条件1: 公式サイトから、登録済みのシ�
   });
 
   it('発見用カレンダーだけで見つかった候補は公開せず、_pending/ に置く', async () => {
-    const result = await crawl(standardSite(), new FakeExtractor(standardAi), MONDAY);
+    const ai = new FakeExtractor(standardAi);
+    const result = await crawl(standardSite(), ai, MONDAY);
+    // 発見用カレンダーにだけ、収録の対象とイベントを読まないことを添える
+    expect(ai.calls.map((c) => [c.urls[0], c.note])).toEqual([
+      [HARBOR_URL, undefined],
+      [SCHEDULE_URL, undefined],
+      [CALENDAR_URL, DISCOVERY_NOTE],
+    ]);
     expect(result.pending.map((p) => p.file)).toEqual(['test-faraway-festival-2027.json']);
     expect(existsSync(join(dir, 'series', 'test-faraway-festival-2027.json'))).toBe(false);
     const pending = JSON.parse(readFileSync(join(dir, '_pending', 'test-faraway-festival-2027.json'), 'utf8'));
@@ -452,6 +459,17 @@ describe('runCrawl（完了条件3: 検証に落ちた変更は公開されず�
     expect(readSeries(HARBOR_ID).events).toHaveLength(4);
   });
 
+  it('読んだページにイベントが1件も無ければ、登録済みのイベントを残す（「載っていない」は「無くなった」ではない）', async () => {
+    const { result } = await changedPage(() => ({ series: [exHarbor({ events: [], venueName: 'Example Harbor Casino & Resort' })] }));
+    expect(result.reviews).toEqual([]);
+    expect(result.published.map((p) => p.seriesId)).toEqual([HARBOR_ID]);
+    expect(result.notes.join()).toContain('登録済みのイベント（4件）を残しました');
+    const s = readSeries(HARBOR_ID);
+    expect(s.venue.name).toBe('Example Harbor Casino & Resort');
+    expect(s.events).toHaveLength(4);
+    expect(s.status).toBe('schedule_published');
+  });
+
   it('公式ページからシリーズが消えたら、データは変えずに Issue で知らせる', async () => {
     const { result } = await changedPage(() => ({ series: [] }));
     expect(result.issues.map((i) => i.title)).toEqual(['巡回: 公式ページからシリーズが見つかりません（Test Harbor Open 2027）']);
@@ -516,6 +534,37 @@ describe('runCrawl（失敗と実行上限）', () => {
     expect(fifth.published.map((p) => p.seriesId)).toEqual([HARBOR_ID]);
   });
 
+  it('出力が上限で切れたら、本文を半分に分けて同じモデルで読み直す（高いモデルではやり直さない）', async () => {
+    const f = standardSite();
+    f.pages.set(HARBOR_URL, page('Test Harbor Open 2027', `FIRST ${'filler '.repeat(1200)}SECOND ${'filler '.repeat(800)}`));
+    const textOf = (req: ExtractRequest) => (req.documents[0]!.kind === 'markdown' ? req.documents[0]!.text : '');
+    const ai = new FakeExtractor((req, model) => {
+      if (req.documents[0]!.url !== HARBOR_URL) return standardAi(req, model);
+      const text = textOf(req);
+      if (text.length > 9000) return { error: '出力が上限（64000トークン）で切れました', truncated: true };
+      return { series: [exHarbor({ events: text.includes('FIRST') ? exHarbor().events.slice(0, 2) : exHarbor().events.slice(2) })] };
+    });
+    const result = await crawl(f, ai, MONDAY);
+    const harborCalls = ai.calls.filter((c) => c.urls[0] === HARBOR_URL);
+    expect(harborCalls.map((c) => c.model)).toEqual(['test-small', 'test-small', 'test-small']);
+    expect(result.failures).toEqual([]);
+    expect(readSeries(HARBOR_ID).events.map((e) => e.eventNo)).toEqual(['#1', '#2', '#3', '#4']);
+  });
+
+  it('分けられない短い本文で出力が切れたら、高いモデルではやり直さずに失敗として記録する', async () => {
+    const ai = new FakeExtractor((req, model) =>
+      req.documents[0]!.url === HARBOR_URL ? { error: '出力が上限（64000トークン）で切れました', truncated: true } : standardAi(req, model),
+    );
+    const result = await crawl(standardSite(), ai, MONDAY);
+    expect(ai.calls.filter((c) => c.urls[0] === HARBOR_URL).map((c) => c.model)).toEqual(['test-small']);
+    expect(result.failures).toEqual([{ kind: '抽出', url: HARBOR_URL, error: '出力が上限（64000トークン）で切れました' }]);
+  });
+
+  it('本文は、なるべく行の区切りで半分に分ける', () => {
+    expect(splitInHalf('aaaa\nbbbb\ncccc\ndddd')).toEqual(['aaaa\nbbbb', '\ncccc\ndddd']);
+    expect(splitInHalf('abcdefgh')).toEqual(['abcd', 'efgh']);
+  });
+
   it('AI の呼び出し回数の上限に達したら、その時点で止めて Issue を作る（そこまでの結果は残す）', async () => {
     const result = await crawl(standardSite(), new FakeExtractor(standardAi), MONDAY, { config: { ...CONFIG, limits: { ...CONFIG.limits, aiCallsPerRun: 1 } } });
     expect(result.ok).toBe(false);
@@ -540,6 +589,37 @@ describe('runCrawl（失敗と実行上限）', () => {
     const result = await crawl(standardSite(), new FakeExtractor(standardAi), MONDAY, { config: { ...CONFIG, limits: { ...CONFIG.limits, pagesPerRun: 1 } } });
     expect(result.ok).toBe(false);
     expect(result.stoppedReason).toContain('取得するページの上限（1件）');
+  });
+});
+
+describe('runCrawl（自分の公式ページが読めないシリーズ）', () => {
+  const blocked = () => {
+    const f = standardSite();
+    f.pages.set(HARBOR_URL, new FetchError(`ボット確認の画面が出たため取得しません（HTTP 403）: ${HARBOR_URL}`, HARBOR_URL, false));
+    return f;
+  };
+  const resort = { venueName: 'Example Harbor Casino & Resort' };
+
+  it('イベントが載った別の公式ページ（会場のページなど）で更新し、そのページを公式ページにする', async () => {
+    const ai = new FakeExtractor((req, model) => (req.documents[0]!.url === SCHEDULE_URL ? { series: [exHarbor(resort)] } : standardAi(req, model)));
+    const result = await crawl(blocked(), ai, MONDAY);
+    expect(result.reviews).toEqual([]);
+    expect(result.published.map((p) => p.seriesId)).toEqual([HARBOR_ID]);
+    expect(readSeries(HARBOR_ID)).toMatchObject({ officialUrl: SCHEDULE_URL, venue: { name: 'Example Harbor Casino & Resort' }, lastCheckedAt: MONDAY.toISOString() });
+  });
+
+  it('複数のシリーズが載った一覧ページで更新するときは、公式ページを変えない', async () => {
+    const past = exHarbor({ knownSeriesId: '', name: 'Test Harbor Open 2026', startDate: '2026-02-10', endDate: '2026-02-20', events: [] });
+    const ai = new FakeExtractor((req, model) => (req.documents[0]!.url === SCHEDULE_URL ? { series: [exHarbor(resort), past] } : standardAi(req, model)));
+    await crawl(blocked(), ai, MONDAY);
+    expect(readSeries(HARBOR_ID)).toMatchObject({ officialUrl: HARBOR_URL, venue: { name: 'Example Harbor Casino & Resort' } });
+  });
+
+  it('別のページにイベントが載っていなければ、そのページでは更新しない', async () => {
+    const ai = new FakeExtractor((req, model) => (req.documents[0]!.url === SCHEDULE_URL ? { series: [exHarbor({ ...resort, events: [] })] } : standardAi(req, model)));
+    const result = await crawl(blocked(), ai, MONDAY);
+    expect(result.published).toEqual([]);
+    expect(readSeries(HARBOR_ID)).toEqual(harborSeries());
   });
 });
 

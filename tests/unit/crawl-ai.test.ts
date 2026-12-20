@@ -70,6 +70,15 @@ describe('ClaudeExtractor', () => {
     expect(content[1]!.text).toContain('## ページ本文: https://www.example.com/festival');
   });
 
+  it('ページについての説明（発見用カレンダーなど）があれば、プロンプトに添える', async () => {
+    const { client, params } = fakeClient({});
+    await new ClaudeExtractor(CONFIG, client).extract({ ...REQUEST, pageNote: 'カレンダーです' }, 'small');
+    await new ClaudeExtractor(CONFIG, client).extract(REQUEST, 'small');
+    const textOf = (i: number) => (params[i]!.messages as { content: { type: string; text?: string }[] }[])[0]!.content.at(-1)!.text!;
+    expect(textOf(0)).toContain('## このページについて\nカレンダーです');
+    expect(textOf(1)).not.toContain('## このページについて');
+  });
+
   it('refusalFallback のモデルでは、断られたときの切り替え（server-side fallback）を有効にする', async () => {
     const { client, params } = fakeClient({});
     await new ClaudeExtractor(CONFIG, client).extract(REQUEST, 'large');
@@ -79,7 +88,7 @@ describe('ClaudeExtractor', () => {
   it('断られた・出力が切れた・JSON が違う、はどれも失敗（続けてよい失敗）として返す', async () => {
     const cases: [Parameters<typeof fakeClient>[0], string][] = [
       [{ stop_reason: 'refusal' }, '安全上の理由'],
-      [{ stop_reason: 'max_tokens' }, '上限'],
+      [{ stop_reason: 'max_tokens' }, 'で切れました'],
       [{ text: 'not json' }, 'JSON として読めませんでした'],
       [{ text: JSON.stringify({ series: [{ name: 'x' }] }) }, '出力の形が違います'],
     ];
@@ -93,10 +102,32 @@ describe('ClaudeExtractor', () => {
     }
   });
 
+  it('出力が上限で切れたことを知らせる（本文を分けて読み直すため）', async () => {
+    expect(await new ClaudeExtractor(CONFIG, fakeClient({ stop_reason: 'max_tokens' }).client).extract(REQUEST, 'small')).toMatchObject({ ok: false, truncated: true });
+    expect(await new ClaudeExtractor(CONFIG, fakeClient({ stop_reason: 'refusal' }).client).extract(REQUEST, 'small')).not.toHaveProperty('truncated');
+  });
+
   it('API キーの誤りは「続けても無駄な失敗」として返す（巡回を止めて Issue にする）', async () => {
     const error = new Anthropic.AuthenticationError(401, { type: 'error' }, 'invalid x-api-key', new Headers());
     const result = await new ClaudeExtractor(CONFIG, fakeClient(error).client).extract(REQUEST, 'small');
     expect(result).toMatchObject({ ok: false, fatal: true });
+  });
+
+  it('利用上限・残高不足も「続けても無駄な失敗」として返す。ふつうの速度制限は続けてよい失敗', async () => {
+    const apiError = (status: 400 | 429, type: string, message: string, errorCode?: string) => {
+      const body = { type: 'error', error: { type, message, ...(errorCode ? { details: { error_code: errorCode } } : {}) } };
+      return status === 400 ? new Anthropic.BadRequestError(400, body, undefined, new Headers()) : new Anthropic.RateLimitError(429, body, undefined, new Headers());
+    };
+    const fatalErrors = [
+      apiError(400, 'invalid_request_error', 'You have reached your specified API usage limits. You will regain access on 2027-02-01 at 00:00 UTC.'),
+      apiError(429, 'rate_limit_error', 'You have reached your API usage limits: your organization has crossed its monthly API usage threshold.', 'enforced_spend_limit_reached'),
+      apiError(400, 'invalid_request_error', 'Your credit balance is too low to access the Anthropic API.'),
+    ];
+    for (const error of fatalErrors) {
+      expect(await new ClaudeExtractor(CONFIG, fakeClient(error).client).extract(REQUEST, 'small')).toMatchObject({ ok: false, fatal: true });
+    }
+    const rateLimited = apiError(429, 'rate_limit_error', 'Number of request tokens has exceeded your per-minute rate limit.');
+    expect(await new ClaudeExtractor(CONFIG, fakeClient(rateLimited).client).extract(REQUEST, 'small')).toMatchObject({ ok: false, fatal: false });
   });
 
   it('設定に無いモデルは呼ばない', async () => {

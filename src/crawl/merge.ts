@@ -21,6 +21,8 @@ export interface BundleContext {
   imageOnly: boolean;
   /** 情報源の設定にあるツアー名（名前から分からないときに使う） */
   tourHint: string | null;
+  /** 複数のシリーズが載ったページ（一覧）。シリーズ専用ページが分からないとき、登録済みの公式ページを変えない */
+  listPage?: boolean;
 }
 
 const TOUR_PREFIX: [RegExp, string][] = [
@@ -142,9 +144,9 @@ function seriesStatus(c: SeriesCandidate, eventCount: number): Series['status'] 
 }
 
 /** シリーズ専用ページの URL。取得したページ自身（転送後の URL や、その下のタブ）なら取得元の URL にそろえる */
-function officialUrlOf(c: SeriesCandidate, ctx: BundleContext): string {
+function officialUrlOf(c: SeriesCandidate, ctx: BundleContext, prev: Series | null = null): string {
   const page = c.officialPageUrl;
-  if (page === null) return ctx.primaryUrl;
+  if (page === null) return prev && ctx.listPage ? prev.officialUrl : ctx.primaryUrl;
   const same = [...ctx.documentUrls, ...ctx.finalUrls].some((u) => page === u || page.startsWith(u.endsWith('/') ? u : `${u}/`));
   return same ? ctx.primaryUrl : page;
 }
@@ -220,6 +222,11 @@ export function mergeIntoExisting(prev: Series, c: SeriesCandidate, ctx: BundleC
   const venueName = c.venue.name && !sameText(c.venue.name, prev.venue.name) ? c.venue.name : prev.venue.name;
   const currency = c.currency ?? prev.currency;
   const finalized = finalizeEvents(prev.id, c.events, currency, country);
+  // 読んだページにイベントが1件も無いときは、前のイベントを残す。「載っていない」は「無くなった」ではない
+  // （例: 日程表は PDF にあり、その PDF を読めなかった。シリーズの概要だけのページだった）
+  const keepEvents = finalized.events.length === 0 && prev.events.length > 0;
+  const events = keepEvents ? prev.events : finalized.events;
+  const notes = keepEvents ? [...finalized.dropped, `読んだページにイベントが無いため、登録済みのイベント（${prev.events.length}件）を残しました`] : finalized.dropped;
   const next: Series = {
     ...prev,
     // 登録済みのシリーズの名前は変えない（情報源ごとの表記ゆれで名前が行き来しないように。変えるときは人が直す）
@@ -236,17 +243,17 @@ export function mergeIntoExisting(prev: Series, c: SeriesCandidate, ctx: BundleC
     region: regionOfCountry(country) ?? prev.region,
     startDate: c.startDate ?? prev.startDate,
     endDate: c.endDate ?? prev.endDate,
-    currency: currency ?? finalized.events.find((e) => e.buyIn !== null)?.currency ?? null,
-    status: seriesStatus(c, finalized.events.length),
-    officialUrl: officialUrlOf(c, ctx),
+    currency: currency ?? events.find((e) => e.buyIn !== null)?.currency ?? null,
+    status: seriesStatus(c, events.length),
+    officialUrl: officialUrlOf(c, ctx, prev),
     scheduleUrl: c.scheduleUrl ?? ctx.pdfUrl ?? prev.scheduleUrl,
     sources: uniq([...ctx.documentUrls, ...prev.sources]),
     lastCheckedAt: ctx.now,
     confidence: ctx.imageOnly ? 'medium' : 'high',
-    events: finalized.events,
+    events,
   };
   next.lastChangedAt = fingerprint(next) === fingerprint(prev) ? prev.lastChangedAt : ctx.now;
-  return { series: next, dropped: finalized.dropped };
+  return { series: next, dropped: notes };
 }
 
 /** 表示に関わる内容のハッシュ（確認・変更・登録の日時は除く） */

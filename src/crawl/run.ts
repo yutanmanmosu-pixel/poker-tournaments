@@ -12,7 +12,7 @@ import { seriesSchema, type Series } from '../lib/schema.ts';
 import { validateSeries, validateSeriesSet, slugify, type Issue } from '../lib/validate.ts';
 import { estimateInputTokens, MAX_INPUT_TOKENS, type ExtractDocument, type Extractor, type ExtractResult } from './ai.ts';
 import { EMPTY_TEXT_LENGTH, htmlToContent, pdfPageCount, sha256 } from './content.ts';
-import { EXTRACTOR_VERSION, type ExtractedSeries, type Extraction, type KnownSeriesInfo } from './extraction.ts';
+import { DISCOVERY_NOTE, EXTRACTOR_VERSION, type ExtractedSeries, type Extraction, type KnownSeriesInfo } from './extraction.ts';
 import { errorMessage, FetchError, type FetchedDocument } from './fetcher.ts';
 import { buildNewSeries, decideChange, findMatch, fingerprint, mergeIntoExisting, type BundleContext } from './merge.ts';
 import { normalizeExtraction, stripYears, type SeriesCandidate } from './normalize.ts';
@@ -156,6 +156,23 @@ function tourHintOf(source: SourceEntry | null): string | null {
 }
 
 /** 抽出を分けて読んだとき、同じシリーズをまとめる */
+/** AI に渡す、本文以外の材料 */
+interface AiAsk {
+  known: KnownSeriesInfo[];
+  pageNote: string | undefined;
+}
+
+/** 本文を、なるべく行の区切りで半分に分ける */
+export function splitInHalf(text: string): [string, string] {
+  const mid = Math.floor(text.length / 2);
+  const newline = text.indexOf('\n', mid);
+  const at = newline !== -1 && newline - mid < text.length / 4 ? newline : mid;
+  return [text.slice(0, at), text.slice(at)];
+}
+
+/** 出力が上限で切れたとき、この長さ以上の本文なら分けて読み直す */
+const MIN_SPLIT_CHARS = 6_000;
+
 export function combineExtractions(parts: readonly Extraction[]): Extraction {
   const out: ExtractedSeries[] = [];
   for (const part of parts) {
@@ -367,7 +384,7 @@ export async function runCrawl(opts: CrawlOptions): Promise<CrawlResult> {
     }
   };
 
-  const callAi = async (documents: ExtractDocument[], known: KnownSeriesInfo[], model: string): Promise<ExtractResult> => {
+  const callAi = async (documents: ExtractDocument[], ask: AiAsk, model: string): Promise<ExtractResult> => {
     if (result.stats.aiCalls >= config.limits.aiCallsPerRun) {
       throw new StopCrawl(`1回の実行での AI 呼び出しの上限（${config.limits.aiCallsPerRun}回）に達しました`);
     }
@@ -376,7 +393,7 @@ export async function runCrawl(opts: CrawlOptions): Promise<CrawlResult> {
     }
     result.stats.aiCalls++;
     usage.aiCalls++;
-    const res = await opts.extractor!.extract({ today, documents, known }, model);
+    const res = await opts.extractor!.extract({ today, documents, known: ask.known, pageNote: ask.pageNote }, model);
     result.stats.inputTokens += res.usage.inputTokens;
     result.stats.outputTokens += res.usage.outputTokens;
     result.stats.costUsd += res.usage.costUsd;
@@ -388,9 +405,30 @@ export async function runCrawl(opts: CrawlOptions): Promise<CrawlResult> {
     return res;
   };
 
+  /**
+   * 出力が上限で切れたら（シリーズがとても多い一覧・カレンダー）、本文を半分に分けて同じモデルで読み直す（2段まで）。
+   * 本文1つだけのときに限る（PDF などと一緒のときは、分けると同じ内容を2回読むことになる）
+   */
+  const callAiSplitting = async (documents: ExtractDocument[], ask: AiAsk, model: string, depth = 0): Promise<ExtractResult> => {
+    const res = await callAi(documents, ask, model);
+    const doc = documents[0];
+    if (res.ok || !res.truncated || depth >= 2 || documents.length !== 1 || !doc || doc.kind !== 'markdown' || doc.text.length < MIN_SPLIT_CHARS) return res;
+    log('  出力が上限で切れたため、本文を2つに分けて読み直します');
+    const [first, second] = splitInHalf(doc.text);
+    // 後半にもページの題名を付ける（どのシリーズの話か分かるように）
+    const title = doc.text.startsWith('# ') ? doc.text.slice(0, doc.text.indexOf('\n') + 1) : '';
+    const parts: Extraction[] = [];
+    for (const text of [first, `${title}\n（前半は別に読みました）\n\n${second}`]) {
+      const sub = await callAiSplitting([{ ...doc, text }], ask, model, depth + 1);
+      if (!sub.ok) return sub;
+      parts.push(sub.data);
+    }
+    return { ok: true, model, data: combineExtractions(parts), usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 } };
+  };
+
   /** 長い本文は分けて読み、結果をまとめる（Haiku 5.5 は10万トークン以下だと安い） */
-  const extractWith = async (documents: ExtractDocument[], known: KnownSeriesInfo[], model: string): Promise<ExtractResult> => {
-    if (estimateInputTokens(documents, pdfPageCount) <= MAX_INPUT_TOKENS) return callAi(documents, known, model);
+  const extractWith = async (documents: ExtractDocument[], ask: AiAsk, model: string): Promise<ExtractResult> => {
+    if (estimateInputTokens(documents, pdfPageCount) <= MAX_INPUT_TOKENS) return callAiSplitting(documents, ask, model);
     const groups: ExtractDocument[][] = documents.filter((d) => d.kind !== 'markdown').map((d) => [d]);
     const chunkChars = Math.floor((MAX_INPUT_TOKENS - 5_000) * 2.5);
     for (const d of documents) {
@@ -401,7 +439,7 @@ export async function runCrawl(opts: CrawlOptions): Promise<CrawlResult> {
     const parts: Extraction[] = [];
     let last: ExtractResult | null = null;
     for (const g of groups) {
-      last = await callAi(g, known, model);
+      last = await callAiSplitting(g, ask, model);
       if (!last.ok) return last;
       parts.push(last.data);
     }
@@ -446,6 +484,7 @@ export async function runCrawl(opts: CrawlOptions): Promise<CrawlResult> {
       pdfUrl: docs.find((d) => d.kind === 'pdf')?.url ?? null,
       imageOnly: !docs.some((d) => d.kind === 'html' || d.kind === 'pdf'),
       tourHint: tourHintOf(bundle.source),
+      listPage: normalized.candidates.length > 1,
     };
     const ev: Evaluation = { proposals: [], pending: [], follow: [], matchedIds: new Set(), notes: [...normalized.notes], hasErrors: false };
     const ids = new Set(seriesById.keys());
@@ -458,13 +497,15 @@ export async function runCrawl(opts: CrawlOptions): Promise<CrawlResult> {
         }
         ev.matchedIds.add(match.id);
         const own = bundle.seriesIds.has(match.id);
-        // 自分の公式ページが別にあるシリーズは、そちらで更新する。ただし、まだイベントが無いシリーズに
-        // スケジュールが見つかったときと、自分のページの取得・抽出が失敗続きのときは、このページを公式ページにする
+        // 自分の公式ページが別にあるシリーズは、そちらで更新する。ただし、このページにそのシリーズのイベントが
+        // 載っていて、まだイベントが無いシリーズか、自分のページの取得・抽出が失敗しているシリーズなら、このページで更新する
+        // （例: WPT の公式サイトが読めない LA Poker Classic を、会場の Commerce Casino のページで更新する）
         const ownFailing = (() => {
           const urls = seriesBundleUrls(match, opts.officialEntries, opts.blockedDomains);
           return urls.length === 0 || (state.bundles[bundleKey(urls)]?.failures ?? 0) > 0;
         })();
-        if (bundle.discovery || (!own && !((match.events.length === 0 && c.events.length > 0) || ownFailing))) continue;
+        const rehome = c.events.length > 0 && (match.events.length === 0 || ownFailing);
+        if (bundle.discovery || (!own && !rehome)) continue;
         const merged = mergeIntoExisting(match, c, ctx);
         ev.notes.push(...merged.dropped.map((d) => `${match.name}: ${d}`));
         const issues = validateProposal(merged.series);
@@ -560,13 +601,16 @@ export async function runCrawl(opts: CrawlOptions): Promise<CrawlResult> {
           ? { url: d.url, kind: 'pdf', bytes: d.bytes }
           : { url: d.url, kind: 'image', bytes: d.bytes, mediaType: d.mediaType },
     );
-    const known = knownFor(bundle);
-    let res = await extractWith(documents, known, config.extractModel);
+    // 発見用カレンダーには、収録の対象とイベントを読まないことを添える
+    const ask: AiAsk = { known: knownFor(bundle), pageNote: bundle.discovery ? DISCOVERY_NOTE : undefined };
+    let res = await extractWith(documents, ask, config.extractModel);
     let ev = res.ok ? evaluate(res.data, bundle, docs) : null;
-    // 検証に落ちたら（抽出自体の失敗を含む）、別のモデルで1回だけやり直す
-    if ((ev === null || ev.hasErrors) && config.retryModel !== config.extractModel) {
+    // 検証に落ちたら（抽出自体の失敗を含む）、別のモデルで1回だけやり直す。
+    // ただし出力が上限で切れた失敗は、別のモデルでも同じように切れる（費用だけかかる）ため、やり直さない
+    const truncated = !res.ok && res.truncated === true;
+    if ((ev === null || ev.hasErrors) && !truncated && config.retryModel !== config.extractModel) {
       log(`  ${ev === null ? '抽出に失敗' : '検証に落ちた'}ため、${config.retryModel} でやり直します`);
-      const retry = await extractWith(documents, known, config.retryModel);
+      const retry = await extractWith(documents, ask, config.retryModel);
       if (retry.ok) {
         res = retry;
         ev = evaluate(retry.data, bundle, docs);

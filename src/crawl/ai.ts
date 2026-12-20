@@ -15,6 +15,8 @@ export interface ExtractRequest {
   today: string;
   documents: readonly ExtractDocument[];
   known: readonly KnownSeriesInfo[];
+  /** このページについての説明（発見用カレンダーなど）。プロンプトに添える */
+  pageNote?: string | undefined;
 }
 
 export interface Usage {
@@ -25,7 +27,16 @@ export interface Usage {
 
 export type ExtractResult =
   | { ok: true; model: string; data: Extraction; usage: Usage }
-  | { ok: false; model: string; error: string; usage: Usage; /** API キーの誤り・残高不足など、続けても無駄なもの */ fatal: boolean };
+  | {
+      ok: false;
+      model: string;
+      error: string;
+      usage: Usage;
+      /** API キーの誤り・残高不足など、続けても無駄なもの */
+      fatal: boolean;
+      /** 出力が上限で切れた（本文を分ければ読める。別のモデルでも同じように切れる） */
+      truncated?: boolean;
+    };
 
 export interface Extractor {
   extract(request: ExtractRequest, model: string): Promise<ExtractResult>;
@@ -72,7 +83,7 @@ function contentBlocks(request: ExtractRequest): Anthropic.Beta.Messages.BetaCon
     }
   }
   const documents = request.documents.map((d) => (d.kind === 'markdown' ? { url: d.url, kind: d.kind, text: d.text } : { url: d.url, kind: d.kind }));
-  blocks.push({ type: 'text', text: userPrompt({ today: request.today, documents, known: request.known }) });
+  blocks.push({ type: 'text', text: userPrompt({ today: request.today, documents, known: request.known, pageNote: request.pageNote }) });
   return blocks;
 }
 
@@ -122,7 +133,7 @@ export class ClaudeExtractor implements Extractor {
         return { ok: false, model: servedBy, error: '安全上の理由で回答が断られました', usage, fatal: false };
       }
       if (message.stop_reason === 'max_tokens') {
-        return { ok: false, model: servedBy, error: `出力が上限（${MAX_OUTPUT_TOKENS}トークン）で切れました`, usage, fatal: false };
+        return { ok: false, model: servedBy, error: `出力が上限（${MAX_OUTPUT_TOKENS}トークン）で切れました`, usage, fatal: false, truncated: true };
       }
       if (message.stop_reason !== 'end_turn') {
         return { ok: false, model: servedBy, error: `想定外の終わり方です（stop_reason: ${message.stop_reason}）`, usage, fatal: false };
@@ -132,10 +143,13 @@ export class ClaudeExtractor implements Extractor {
       if (!parsed.ok) return { ok: false, model: servedBy, error: parsed.error, usage, fatal: false };
       return { ok: true, model: servedBy, data: parsed.data, usage };
     } catch (error) {
+      // 続けても無駄な失敗: キーの誤り・権限・残高不足・利用上限
+      // （Console で決めた上限は 400「You have reached your specified API usage limits」、
+      //   組織の上限は 429 で error_code が enforced_spend_limit_reached）
       const fatal =
         error instanceof Anthropic.AuthenticationError ||
         error instanceof Anthropic.PermissionDeniedError ||
-        (error instanceof Anthropic.BadRequestError && /credit balance|billing/i.test(error.message));
+        (error instanceof Anthropic.APIError && /credit balance|billing|usage limits|enforced_spend_limit_reached/i.test(error.message));
       const message = error instanceof Anthropic.APIError ? `API エラー ${error.status ?? ''}: ${error.message}` : (error as Error).message;
       return { ok: false, model, error: message.slice(0, 500), usage: zero, fatal };
     }

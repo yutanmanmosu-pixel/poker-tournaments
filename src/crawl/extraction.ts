@@ -119,7 +119,18 @@ export interface PromptDocument {
   text?: string;
 }
 
-export function userPrompt(input: { today: string; documents: readonly PromptDocument[]; known: readonly KnownSeriesInfo[] }): string {
+/**
+ * 発見用カレンダー（ほかのサイト）を読むときに添える説明。収録の対象（SPEC.md 1章）だけを返させ、
+ * イベントは読ませない（カレンダーの情報は公開に使わず、保留の候補にするか公式ページを探すだけのため）
+ */
+export const DISCOVERY_NOTE = [
+  'このページは、ほかのサイトの大会カレンダーです。新しいシリーズを見つけるためだけに読みます。',
+  '- 返すのは、主要ツアー（WSOP・WPT・EPT・APT・Triton）のシリーズと、アジア太平洋で開かれる、複数日にわたる中規模以上のシリーズ（フェスティバル）だけ',
+  '- それ以外（アジア太平洋の外で開かれる、主要ツアーではないシリーズ、1日だけの大会、毎週の定例トーナメント）は返さない',
+  '- events は空の配列にする',
+].join('\n');
+
+export function userPrompt(input: { today: string; documents: readonly PromptDocument[]; known: readonly KnownSeriesInfo[]; pageNote?: string | undefined }): string {
   const known = input.known.length
     ? input.known
         .map((k) => `- id: ${k.id} ／ ${k.name} ／ ${k.startDate}〜${k.endDate} ／ ${k.city} ／ 通貨: ${k.currency ?? '不明'}`)
@@ -135,6 +146,7 @@ export function userPrompt(input: { today: string; documents: readonly PromptDoc
     '## 取得元',
     ...sources,
     '',
+    ...(input.pageNote ? ['## このページについて', input.pageNote, ''] : []),
     '## 登録済みのシリーズ（見分けるためだけに使う。値を写さない）',
     known,
     '',
